@@ -1,5 +1,5 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TimeRange {
+pub(crate) enum TimeRange {
     Hour,
     HourMinute,
     HourSecond,
@@ -27,7 +27,7 @@ pub enum TimeRange {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TimeSuffix {
+pub(crate) enum TimeSuffix {
     None,
     DotPM,    // " a.m." / " p.m."
     UpperPM,  // " AM" / " PM"
@@ -35,7 +35,7 @@ pub enum TimeSuffix {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DateSeparator {
+pub(crate) enum DateSeparator {
     Dot,
     Slash,
     Dash,
@@ -43,7 +43,7 @@ pub enum DateSeparator {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum CompactFormat {
+pub(crate) enum CompactFormat {
     // 3.5: Range + Overflow + LeadingZero
     TimeRange {
         range: TimeRange,
@@ -89,7 +89,7 @@ pub enum CompactFormat {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TimeSpecialKind {
+pub(crate) enum TimeSpecialKind {
     HourMinuteDot,
     HourMinuteSpace,
     Decisecond,
@@ -98,14 +98,14 @@ pub enum TimeSpecialKind {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TimeSubRangeKind {
+pub(crate) enum TimeSubRangeKind {
     DeciZenti,
     DeciMilli,
     ZentiMilli,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Stunde12Kind {
+pub(crate) enum Stunde12Kind {
     Hour,                 // Stunde12
     HourMinute,           // Stunde12-Minute (H:MM)
     HourMinuteSecond,     // Stunde12-Sekunde (H:MM:SS)
@@ -113,7 +113,7 @@ pub enum Stunde12Kind {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Time24hSpecialKind {
+pub(crate) enum Time24hSpecialKind {
     HourMinuteDot,        // Stunde.Minute
     HourMinuteDotUhr,     // Stunde.Minute Uhr
     HourMinuteColonUhr,    // Stunde:Minute Uhr
@@ -122,13 +122,13 @@ pub enum Time24hSpecialKind {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DateNumericKind {
+pub(crate) enum DateNumericKind {
     YearMonthDay, // YYYY-MM-DD
     YearMonth,    // YYYY-MM
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum DateNamedKind {
+pub(crate) enum DateNamedKind {
     Month,
     DayMonthYear,
     DayMonth,

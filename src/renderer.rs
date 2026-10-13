@@ -110,7 +110,6 @@ fn render_time_range(value: DateTimeValue, range: TimeRange, overflow: bool, lea
         let s = if first { if overflow { total_secs } else { total_secs % 60 } } else { secs };
         if !first { write!(buffer, ":")?; }
         if first && !leading_zero { write!(buffer, "{}", s)?; } else { write!(buffer, "{:02}", s)?; }
-        first = false;
     }
     
     if end_unit >= 3 {

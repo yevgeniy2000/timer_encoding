@@ -1,5 +1,25 @@
 //! Kompakte Zeit- und Datumsformatkodierung (1 Byte).
 //!
+//! # Anwendung
+//!
+//! ## Decoding (ESP32 / Standard)
+//! ```rust
+//! use timer_encoding::render_millis;
+//!
+//! let mut buf = String::new();
+//! let format_byte = 0x06; // Beispiel-Byte
+//! render_millis(3661000, format_byte, &mut buf).unwrap();
+//! ```
+//!
+//! ## Encoding (Optionales Feature `encoder`)
+//! ```rust
+//! #[cfg(feature = "encoder")]
+//! {
+//!     use timer_encoding::encoder;
+//!     let format_byte = encoder::hour_minute(false, true);
+//! }
+//! ```
+//!
 //! # Binäre Kodierung
 //!
 //! Ein Format-Byte wird wie folgt interpretiert:
@@ -33,13 +53,20 @@
 
 #![no_std]
 
-pub mod encoding;
-pub mod renderer;
-pub mod names;
-pub mod utils;
+pub(crate) mod encoding;
+pub(crate) mod renderer;
+pub(crate) mod names;
+pub(crate) mod utils;
 
-pub use encoding::CompactFormat;
-pub use renderer::render_format;
+#[cfg(feature = "encoder")]
+pub mod encoder;
+
+pub use renderer::{render_format, DateTimeValue};
+
+/// Rendert einen Millisekunden-Zeitstempel mit dem angegebenen Format-Byte.
+pub fn render_millis(millis: u64, format_byte: u8, buffer: &mut dyn core::fmt::Write) -> core::fmt::Result {
+    render_format(DateTimeValue::Millis(millis), format_byte, buffer)
+}
 
 #[cfg(test)]
 mod tests;

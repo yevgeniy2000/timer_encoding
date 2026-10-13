@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod tests {
     use crate::encoding::{CompactFormat, DateNamedKind, DateNumericKind, Stunde12Kind, TimeRange, TimeSuffix};
-    use crate::renderer::{render_format, DateTimeValue};
+    use crate::renderer::DateTimeValue;
 
     struct FixedBuffer {
         data: [u8; 128],
@@ -30,31 +30,37 @@ mod tests {
         }
     }
 
+    fn format_millis_to_str(millis: u64, format_byte: u8, buf: &mut FixedBuffer) -> &str {
+        buf.pos = 0;
+        crate::render_millis(millis, format_byte, buf).unwrap();
+        buf.as_str()
+    }
+
     fn format_to_str(value: DateTimeValue, format_byte: u8, buf: &mut FixedBuffer) -> &str {
         buf.pos = 0;
-        render_format(value, format_byte, buf).unwrap();
+        crate::render_format(value, format_byte, buf).unwrap();
         buf.as_str()
     }
 
     #[test]
     fn test_time_ranges() {
         let mut buf = FixedBuffer::new();
-        let val = DateTimeValue::Millis(3661000 + 123); // 1h 1m 1s 123ms
+        let val = 3661000 + 123; // 1h 1m 1s 123ms
         
         let fmt1 = CompactFormat::TimeRange {
             range: TimeRange::HourSecond,
             overflow: false,
             leading_zero: true,
         }.to_byte();
-        assert_eq!(format_to_str(val, fmt1, &mut buf), "01:01:01");
+        assert_eq!(format_millis_to_str(val, fmt1, &mut buf), "01:01:01");
         
-        let val2 = DateTimeValue::Millis(65000 + 456);
+        let val2 = 65000 + 456;
         let fmt2 = CompactFormat::TimeRange {
             range: TimeRange::MinuteMilliPoint,
             overflow: true,
             leading_zero: false,
         }.to_byte();
-        assert_eq!(format_to_str(val2, fmt2, &mut buf), "1:05.456");
+        assert_eq!(format_millis_to_str(val2, fmt2, &mut buf), "1:05.456");
     }
 
     #[test]
@@ -111,5 +117,23 @@ mod tests {
                 assert_eq!(fmt.to_byte(), b, "Symmetry failed for byte 0x{:02x}", b);
             }
         }
+    }
+
+    #[cfg(feature = "encoder")]
+    #[test]
+    fn test_encoder_api() {
+        use crate::encoder;
+        let mut buf = FixedBuffer::new();
+        let val = 3661000; // 01:01:01
+        
+        let fmt = encoder::hour_minute(false, true);
+        assert_eq!(format_millis_to_str(val, fmt, &mut buf), "01:01");
+        
+        let fmt2 = encoder::hour_colon_minute_uhr(true);
+        assert_eq!(format_millis_to_str(val, fmt2, &mut buf), "01:01 Uhr");
+        
+        let fmt3 = encoder::german_day_month_year(true);
+        let date_val = DateTimeValue::Date { year: 2026, month: 10, day: 13 };
+        assert_eq!(format_to_str(date_val, fmt3, &mut buf), "13. Oktober 2026");
     }
 }
