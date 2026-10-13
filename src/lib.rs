@@ -1,0 +1,45 @@
+//! Kompakte Zeit- und Datumsformatkodierung (1 Byte).
+//!
+//! # Binäre Kodierung
+//!
+//! Ein Format-Byte wird wie folgt interpretiert:
+//!
+//! ## Zeit-Formate (Bit 7 = 0)
+//! Format: `0RRRRROL`
+//! - `RRRRR` (Bit 6-2): Bereichs-Index (0-23)
+//!   - 0: Stunde, 1: Stunde-Minute, 2: Stunde-Sekunde
+//!   - 3-8: Stunde bis Subsekunde (Dezi/Zenti/Milli mit ./,)
+//!   - 9: Minute, 10: Minute-Sekunde, 11-16: Minute bis Subsekunde
+//!   - 17: Sekunde, 18-23: Sekunde bis Subsekunde
+//! - `O` (Bit 1): Overflow-Bit (1 = erlaubt Werte > Modulo)
+//! - `L` (Bit 0): Führende-Null-Bit (1 = mindestens zweistellig)
+//!
+//! ## Zeit-Formate Gruppe B (Bit 7 = 1, Bit 6 = 0)
+//! Format: `10XXXXXX`
+//! - `XXXXXX` (Bit 5-0):
+//!   - 0-9: Spezialformate (Stunde-Minute . / Leer, Deci, Zenti, Milli) mit Overflow
+//!   - 10-12: Subsekunden-Bereiche (Dezi-Zenti, Dezi-Milli, Zenti-Milli)
+//!   - 13-52: 12-Stunden-Formate (H, H:M, H:M:S, H.M.S) mit 4 AM/PM-Suffixen und L-Bit
+//!   - 53-62: 24-Stunden-Spezialformate (Stunde.Minute, etc.) mit L-Bit
+//!
+//! ## Datums-Formate (Bit 7 = 1, Bit 6 = 1)
+//! Format: `11XXXXXX`
+//! - `XXXXXX` (Bit 5-0):
+//!   - 0-1: YYYY-MM-DD, YYYY-MM
+//!   - 2-17: Tag-Monat-Jahr (4 Trennzeichen * L-Bit * Jahr-Länge)
+//!   - 18-29: Deutsch (6 Varianten * Namenslänge)
+//!   - 30-49: Englisch (10 Varianten * Namenslänge)
+//!   - 50-51: Kalenderwoche (L-Bit)
+
+#![no_std]
+
+pub mod encoding;
+pub mod renderer;
+pub mod names;
+pub mod utils;
+
+pub use encoding::CompactFormat;
+pub use renderer::render_format;
+
+#[cfg(test)]
+mod tests;
