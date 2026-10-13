@@ -1,4 +1,4 @@
-use crate::encoding::*;
+use crate::time_format::encoding::*;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AmPmStyle {

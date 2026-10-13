@@ -1,7 +1,7 @@
 #[cfg(test)]
 mod tests {
-    use crate::encoding::{CompactFormat, DateNamedKind, DateNumericKind, Stunde12Kind, TimeRange, TimeSuffix};
-    use crate::renderer::DateTimeValue;
+    use crate::time_format::encoding::{CompactFormat, DateNamedKind, DateNumericKind, Stunde12Kind, TimeRange, TimeSuffix};
+    use crate::time_format::renderer::DateTimeValue;
 
     struct FixedBuffer {
         data: [u8; 128],
@@ -32,13 +32,13 @@ mod tests {
 
     fn format_millis_to_str(millis: u64, format_byte: u8, buf: &mut FixedBuffer) -> &str {
         buf.pos = 0;
-        crate::render_millis(millis, format_byte, buf).unwrap();
+        crate::time_format::render_millis(millis, format_byte, buf).unwrap();
         buf.as_str()
     }
 
     fn format_to_str(value: DateTimeValue, format_byte: u8, buf: &mut FixedBuffer) -> &str {
         buf.pos = 0;
-        crate::render_format(value, format_byte, buf).unwrap();
+        crate::time_format::render_format(value, format_byte, buf).unwrap();
         buf.as_str()
     }
 
@@ -122,7 +122,7 @@ mod tests {
     #[cfg(feature = "encoder")]
     #[test]
     fn test_encoder_api() {
-        use crate::encoder;
+        use crate::time_format::encoder;
         let mut buf = FixedBuffer::new();
         let val = 3661000; // 01:01:01
         

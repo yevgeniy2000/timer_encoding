@@ -4,7 +4,7 @@
 //!
 //! ## Decoding (ESP32 / Standard)
 //! ```rust
-//! use timer_encoding::render_millis;
+//! use timer_encoding::time_format::render_millis;
 //!
 //! let mut buf = String::new();
 //! let format_byte = 0x06; // Beispiel-Byte
@@ -15,7 +15,7 @@
 //! ```rust
 //! #[cfg(feature = "encoder")]
 //! {
-//!     use timer_encoding::encoder;
+//!     use timer_encoding::time_format::encoder;
 //!     let format_byte = encoder::hour_minute(false, true);
 //! }
 //! ```
@@ -53,20 +53,9 @@
 
 #![no_std]
 
-pub(crate) mod encoding;
-pub(crate) mod renderer;
-pub(crate) mod names;
-pub(crate) mod utils;
+pub mod time_format;
+
+pub use time_format::{render_millis, render_format, DateTimeValue};
 
 #[cfg(feature = "encoder")]
-pub mod encoder;
-
-pub use renderer::{render_format, DateTimeValue};
-
-/// Rendert einen Millisekunden-Zeitstempel mit dem angegebenen Format-Byte.
-pub fn render_millis(millis: u64, format_byte: u8, buffer: &mut dyn core::fmt::Write) -> core::fmt::Result {
-    render_format(DateTimeValue::Millis(millis), format_byte, buffer)
-}
-
-#[cfg(test)]
-mod tests;
+pub use time_format::encoder;

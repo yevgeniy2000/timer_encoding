@@ -1,6 +1,6 @@
-use crate::encoding::{CompactFormat, TimeRange, TimeSpecialKind, TimeSubRangeKind, Stunde12Kind, TimeSuffix, Time24hSpecialKind, DateNumericKind, DateSeparator, DateNamedKind};
-use crate::names::*;
-use crate::utils::{iso_week, day_of_week};
+use crate::time_format::encoding::{CompactFormat, TimeRange, TimeSpecialKind, TimeSubRangeKind, Stunde12Kind, TimeSuffix, Time24hSpecialKind, DateNumericKind, DateSeparator, DateNamedKind};
+use crate::time_format::names::*;
+use crate::time_format::utils::{iso_week, day_of_week};
 use core::fmt::{Write, Result};
 
 #[derive(Debug, Clone, Copy)]
