@@ -1,0 +1,61 @@
+//! Funktionen zur Kodierung von Timer-Konfigurationen.
+
+use super::TimerConfigurationError;
+
+pub fn encode_timer6(offset: i64, duration: i64, buf: &mut [u8]) -> Result<(), TimerConfigurationError> {
+    if buf.len() < 6 {
+        return Err(TimerConfigurationError::BufferTooSmall);
+    }
+    encode_i24_le(offset, &mut buf[0..3])?;
+    encode_i24_le(duration, &mut buf[3..6])?;
+    Ok(())
+}
+
+pub fn encode_timer8(offset: i64, duration: i64, buf: &mut [u8]) -> Result<(), TimerConfigurationError> {
+    if buf.len() < 8 {
+        return Err(TimerConfigurationError::BufferTooSmall);
+    }
+    encode_i32_le(offset, &mut buf[0..4])?;
+    encode_i32_le(duration, &mut buf[4..8])?;
+    Ok(())
+}
+
+pub fn encode_timer10(offset: i64, duration: i64, buf: &mut [u8]) -> Result<(), TimerConfigurationError> {
+    if buf.len() < 10 {
+        return Err(TimerConfigurationError::BufferTooSmall);
+    }
+    encode_i40_le(offset, &mut buf[0..5])?;
+    encode_i40_le(duration, &mut buf[5..10])?;
+    Ok(())
+}
+
+fn encode_i24_le(val: i64, buf: &mut [u8]) -> Result<(), TimerConfigurationError> {
+    if val < -8_388_608 || val > 8_388_607 {
+        return Err(TimerConfigurationError::ValueOutOfRange);
+    }
+    let v = val as i32;
+    buf[0] = v as u8;
+    buf[1] = (v >> 8) as u8;
+    buf[2] = (v >> 16) as u8;
+    Ok(())
+}
+
+fn encode_i32_le(val: i64, buf: &mut [u8]) -> Result<(), TimerConfigurationError> {
+    if val < (i32::MIN as i64) || val > (i32::MAX as i64) {
+        return Err(TimerConfigurationError::ValueOutOfRange);
+    }
+    buf.copy_from_slice(&(val as i32).to_le_bytes());
+    Ok(())
+}
+
+fn encode_i40_le(val: i64, buf: &mut [u8]) -> Result<(), TimerConfigurationError> {
+    if val < -549_755_813_888 || val > 549_755_813_887 {
+        return Err(TimerConfigurationError::ValueOutOfRange);
+    }
+    buf[0] = val as u8;
+    buf[1] = (val >> 8) as u8;
+    buf[2] = (val >> 16) as u8;
+    buf[3] = (val >> 24) as u8;
+    buf[4] = (val >> 32) as u8;
+    Ok(())
+}

@@ -2,7 +2,7 @@
 //!
 //! # Anwendung
 //!
-//! ## Decoding (ESP32 / Standard)
+//! ## Time Formatting (Decoding)
 //! ```rust
 //! use timer_encoding::time_format::render_millis;
 //!
@@ -11,12 +11,24 @@
 //! render_millis(3661000, format_byte, &mut buf).unwrap();
 //! ```
 //!
+//! ## Timer Configuration (Decoding)
+//! ```rust
+//! use timer_encoding::{Timer6, Timer};
+//! let bytes = [0x00; 6];
+//! let timer = Timer6::new(&bytes).unwrap();
+//! let offset = timer.offset();
+//! ```
+//!
 //! ## Encoding (Optionales Feature `encoder`)
 //! ```rust
 //! #[cfg(feature = "encoder")]
 //! {
-//!     use timer_encoding::time_format::encoder;
+//!     use timer_encoding::encoder;
+//!     // Zeitformat
 //!     let format_byte = encoder::hour_minute(false, true);
+//!     // Timer-Konfiguration
+//!     let mut buf = [0u8; 6];
+//!     encoder::encode_timer6(1000, 0, &mut buf).unwrap();
 //! }
 //! ```
 //!
@@ -54,8 +66,13 @@
 #![no_std]
 
 pub mod time_format;
+pub mod timer_configuration;
 
 pub use time_format::{render_millis, render_format, DateTimeValue};
+pub use timer_configuration::{Timer, Timer6, Timer8, Timer10, TimerRef, TimerConfigurationError};
 
 #[cfg(feature = "encoder")]
-pub use time_format::encoder;
+pub mod encoder {
+    pub use crate::time_format::encoder::*;
+    pub use crate::timer_configuration::encoder::*;
+}
