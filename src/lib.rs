@@ -64,15 +64,19 @@
 //!   - 50-51: Kalenderwoche (L-Bit)
 
 #![no_std]
+extern crate alloc;
 
 pub mod time_format;
 pub mod timer_configuration;
+pub mod timer_configurations;
 
 pub use time_format::{render_millis, render_format, DateTimeValue};
 pub use timer_configuration::{Timer, Timer6, Timer8, Timer10, TimerRef, TimerConfigurationError};
+pub use timer_configurations::{TimerConfigurations, TimerConfigurationsError};
 
 #[cfg(feature = "encoder")]
 pub mod encoder {
     pub use crate::time_format::encoder::*;
     pub use crate::timer_configuration::encoder::*;
+    pub use crate::timer_configurations::encoder as configurations_encoder;
 }
