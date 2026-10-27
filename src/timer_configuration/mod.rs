@@ -1,8 +1,8 @@
-//! Modul zur Definition und Handhabung von Timer-Konfigurationen (6, 8, 10 Bytes).
+//! Module for defining and handling timer configurations (6, 8, 10 bytes).
 //!
-//! Dieses Modul ermöglicht das effiziente Lesen und Schreiben von Timer-Konfigurationen,
-//! die aus einem Offset und einer Dauer bestehen. Es werden drei Formate mit fester
-//! Größe unterstützt: 6, 8 und 10 Bytes.
+//! This module enables efficient reading and writing of timer configurations
+//! consisting of an offset and a duration. Three fixed-size formats are supported:
+//! 6, 8, and 10 bytes.
 
 mod decoding;
 #[cfg(feature = "encoder")]
@@ -12,40 +12,46 @@ mod tests;
 
 use decoding::*;
 
+/// Error types for timer configuration operations.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TimerConfigurationError {
+    /// The provided data length is invalid for the timer type.
     InvalidLength,
+    /// A value exceeds the representable range of the timer type.
     ValueOutOfRange,
+    /// The target buffer is too small to hold the encoded timer.
     BufferTooSmall,
 }
 
-/// Trait für gemeinsame Eigenschaften aller Timer-Konfigurationen.
+/// Trait for common properties of all timer configurations.
 pub trait Timer {
-    /// Liefert den dekodierten Offset in Millisekunden.
+    /// Returns the decoded offset in milliseconds.
     fn offset(&self) -> i64;
-    /// Liefert die dekodierte Dauer in Millisekunden (einschließlich Vorzeichen).
+    /// Returns the decoded duration in milliseconds (including sign).
     fn duration(&self) -> i64;
-    /// Liefert true, wenn die Dauer 0 ist (Uhr-Modus).
+    /// Returns true if the duration is 0 (Clock mode).
     fn is_clock(&self) -> bool {
         self.duration() == 0
     }
-    /// Liefert true, wenn die Dauer positiv ist (Countdown).
+    /// Returns true if the duration is positive (Countdown).
     fn is_countdown(&self) -> bool {
         self.duration() > 0
     }
-    /// Liefert true, wenn die Dauer negativ ist (Count-up).
+    /// Returns true if the duration is negative (Count-up).
     fn is_countup(&self) -> bool {
         self.duration() < 0
     }
-    /// Liefert die feste Speichergröße des jeweiligen Typs.
+    /// Returns the fixed storage size of the timer type in bytes.
     fn size(&self) -> usize;
 }
 
+/// A 6-byte timer configuration (24-bit offset, 24-bit duration).
 pub struct Timer6<'a> {
     bytes: &'a [u8; 6],
 }
 
 impl<'a> Timer6<'a> {
+    /// Creates a new `Timer6` from a 6-byte slice.
     pub fn new(bytes: &'a [u8]) -> Result<Self, TimerConfigurationError> {
         if bytes.len() != 6 {
             return Err(TimerConfigurationError::InvalidLength);
@@ -55,6 +61,7 @@ impl<'a> Timer6<'a> {
         })
     }
 
+    /// Returns the underlying raw bytes.
     pub fn as_bytes(&self) -> &[u8; 6] {
         self.bytes
     }
@@ -74,11 +81,13 @@ impl Timer for Timer6<'_> {
     }
 }
 
+/// An 8-byte timer configuration (32-bit offset, 32-bit duration).
 pub struct Timer8<'a> {
     bytes: &'a [u8; 8],
 }
 
 impl<'a> Timer8<'a> {
+    /// Creates a new `Timer8` from an 8-byte slice.
     pub fn new(bytes: &'a [u8]) -> Result<Self, TimerConfigurationError> {
         if bytes.len() != 8 {
             return Err(TimerConfigurationError::InvalidLength);
@@ -88,6 +97,7 @@ impl<'a> Timer8<'a> {
         })
     }
 
+    /// Returns the underlying raw bytes.
     pub fn as_bytes(&self) -> &[u8; 8] {
         self.bytes
     }
@@ -107,11 +117,13 @@ impl Timer for Timer8<'_> {
     }
 }
 
+/// A 10-byte timer configuration (40-bit offset, 40-bit duration).
 pub struct Timer10<'a> {
     bytes: &'a [u8; 10],
 }
 
 impl<'a> Timer10<'a> {
+    /// Creates a new `Timer10` from a 10-byte slice.
     pub fn new(bytes: &'a [u8]) -> Result<Self, TimerConfigurationError> {
         if bytes.len() != 10 {
             return Err(TimerConfigurationError::InvalidLength);
@@ -121,6 +133,7 @@ impl<'a> Timer10<'a> {
         })
     }
 
+    /// Returns the underlying raw bytes.
     pub fn as_bytes(&self) -> &[u8; 10] {
         self.bytes
     }
@@ -140,9 +153,13 @@ impl Timer for Timer10<'_> {
     }
 }
 
+/// A reference to any of the supported timer configuration types.
 pub enum TimerRef<'a> {
+    /// 6-byte timer.
     Timer6(Timer6<'a>),
+    /// 8-byte timer.
     Timer8(Timer8<'a>),
+    /// 10-byte timer.
     Timer10(Timer10<'a>),
 }
 

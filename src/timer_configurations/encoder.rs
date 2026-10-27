@@ -115,7 +115,7 @@ pub fn create_configurations_buffer(
 
     let mut cursor = 0;
 
-    // Zähler schreiben
+    // Write counters
     cursor += encode_var_counter(count6, &mut buffer[cursor..])?;
     cursor += encode_var_counter(count8, &mut buffer[cursor..])?;
     cursor += encode_var_counter(count10, &mut buffer[cursor..])?;
@@ -129,7 +129,7 @@ pub fn create_configurations_buffer(
     let mut p8 = count6;
     let mut p10 = count6 + count8;
 
-    // Daten 6-Byte Timer
+    // 6-byte timer data
     for (i, &(t, off, size)) in unique_timers.iter().enumerate() {
         if size == 6 {
             if cursor + 6 > buffer.len() {
@@ -143,7 +143,7 @@ pub fn create_configurations_buffer(
         }
     }
 
-    // Daten 8-Byte Timer
+    // 8-byte timer data
     for (i, &(t, off, size)) in unique_timers.iter().enumerate() {
         if size == 8 {
             if cursor + 8 > buffer.len() {
@@ -157,7 +157,7 @@ pub fn create_configurations_buffer(
         }
     }
 
-    // Daten 10-Byte Timer
+    // 10-byte timer data
     for (i, &(t, off, size)) in unique_timers.iter().enumerate() {
         if size == 10 {
             if cursor + 10 > buffer.len() {

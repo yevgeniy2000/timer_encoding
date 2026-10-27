@@ -1,13 +1,15 @@
-//! Kompakte Zeit- und Datumsformatkodierung (1 Byte).
+//! Compact time and date format encoding (1 byte).
 //!
-//! # Anwendung
+//! # Usage
 //!
 //! ## Time Formatting (Decoding)
 //! ```rust
+//! # extern crate alloc;
+//! # use alloc::string::String;
 //! use timer_encoding::time_format::render_millis;
 //!
 //! let mut buf = String::new();
-//! let format_byte = 0x06; // Beispiel-Byte
+//! let format_byte = 0x06; // Example byte
 //! render_millis(3661000, format_byte, &mut buf).unwrap();
 //! ```
 //!
@@ -19,64 +21,72 @@
 //! let offset = timer.offset();
 //! ```
 //!
-//! ## Encoding (Optionales Feature `encoder`)
+//! ## Encoding (Optional feature `encoder`)
 //! ```rust
 //! #[cfg(feature = "encoder")]
 //! {
 //!     use timer_encoding::encoder;
-//!     // Zeitformat
+//!     // Time format
 //!     let format_byte = encoder::hour_minute(false, true);
-//!     // Timer-Konfiguration
+//!     // Timer configuration
 //!     let mut buf = [0u8; 6];
 //!     encoder::encode_timer6(1000, 0, &mut buf).unwrap();
 //! }
 //! ```
 //!
-//! # Binäre Kodierung
+//! # Binary Encoding
 //!
-//! Ein Format-Byte wird wie folgt interpretiert:
+//! A format byte is interpreted as follows:
 //!
-//! ## Zeit-Formate (Bit 7 = 0)
+//! ## Time Formats (Bit 7 = 0)
 //! Format: `0RRRRROL`
-//! - `RRRRR` (Bit 6-2): Bereichs-Index (0-23)
-//!   - 0: Stunde, 1: Stunde-Minute, 2: Stunde-Sekunde
-//!   - 3-8: Stunde bis Subsekunde (Dezi/Zenti/Milli mit ./,)
-//!   - 9: Minute, 10: Minute-Sekunde, 11-16: Minute bis Subsekunde
-//!   - 17: Sekunde, 18-23: Sekunde bis Subsekunde
-//! - `O` (Bit 1): Overflow-Bit (1 = erlaubt Werte > Modulo)
-//! - `L` (Bit 0): Führende-Null-Bit (1 = mindestens zweistellig)
+//! - `RRRRR` (Bits 6-2): Range Index (0-23)
+//!   - 0: Hour, 1: Hour-Minute, 2: Hour-Second
+//!   - 3-8: Hour to Subsecond (Deci/Centi/Milli with ./,)
+//!   - 9: Minute, 10: Minute-Second, 11-16: Minute to Subsecond
+//!   - 17: Second, 18-23: Second to Subsecond
+//! - `O` (Bit 1): Overflow Bit (1 = allows values > modulo)
+//! - `L` (Bit 0): Leading Zero Bit (1 = at least two digits)
 //!
-//! ## Zeit-Formate Gruppe B (Bit 7 = 1, Bit 6 = 0)
+//! ## Time Formats Group B (Bit 7 = 1, Bit 6 = 0)
 //! Format: `10XXXXXX`
-//! - `XXXXXX` (Bit 5-0):
-//!   - 0-9: Spezialformate (Stunde-Minute . / Leer, Deci, Zenti, Milli) mit Overflow
-//!   - 10-12: Subsekunden-Bereiche (Dezi-Zenti, Dezi-Milli, Zenti-Milli)
-//!   - 13-52: 12-Stunden-Formate (H, H:M, H:M:S, H.M.S) mit 4 AM/PM-Suffixen und L-Bit
-//!   - 53-62: 24-Stunden-Spezialformate (Stunde.Minute, etc.) mit L-Bit
+//! - `XXXXXX` (Bits 5-0):
+//!   - 0-9: Special formats (Hour-Minute . / Space, Deci, Centi, Milli) with overflow
+//!   - 10-12: Subsecond ranges (Deci-Centi, Deci-Milli, Centi-Milli)
+//!   - 13-52: 12-hour formats (H, H:M, H:M:S, H.M.S) with 4 AM/PM suffixes and L-bit
+//!   - 53-62: 24-hour special formats (Hour.Minute, etc.) with L-bit
 //!
-//! ## Datums-Formate (Bit 7 = 1, Bit 6 = 1)
+//! ## Date Formats (Bit 7 = 1, Bit 6 = 1)
 //! Format: `11XXXXXX`
-//! - `XXXXXX` (Bit 5-0):
+//! - `XXXXXX` (Bits 5-0):
 //!   - 0-1: YYYY-MM-DD, YYYY-MM
-//!   - 2-17: Tag-Monat-Jahr (4 Trennzeichen * L-Bit * Jahr-Länge)
-//!   - 18-29: Deutsch (6 Varianten * Namenslänge)
-//!   - 30-49: Englisch (10 Varianten * Namenslänge)
-//!   - 50-51: Kalenderwoche (L-Bit)
+//!   - 2-17: Day-Month-Year (4 separators * L-bit * Year length)
+//!   - 18-29: German (6 variants * name length)
+//!   - 30-49: English (10 variants * name length)
+//!   - 50-51: Calendar Week (L-bit)
 
 #![no_std]
 extern crate alloc;
 
+#[cfg(feature = "std")]
+extern crate std;
+
 pub mod time_format;
 pub mod timer_configuration;
 pub mod timer_configurations;
+pub mod timed_strings;
+pub mod value;
 
 pub use time_format::{render_millis, render_format, DateTimeValue};
 pub use timer_configuration::{Timer, Timer6, Timer8, Timer10, TimerRef, TimerConfigurationError};
 pub use timer_configurations::{TimerConfigurations, TimerConfigurationsError};
+pub use timed_strings::{TimedStrings, TimedStringsError, TimerProvider};
 
 #[cfg(feature = "encoder")]
 pub mod encoder {
     pub use crate::time_format::encoder::*;
     pub use crate::timer_configuration::encoder::*;
     pub use crate::timer_configurations::encoder as configurations_encoder;
+    pub use crate::timed_strings::encoder as strings_encoder;
+    pub use crate::value::encoder as value_encoder;
 }

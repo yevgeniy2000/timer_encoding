@@ -1,7 +1,8 @@
-//! Funktionen zur Kodierung von Timer-Konfigurationen.
+//! Functions for encoding timer configurations.
 
 use super::TimerConfigurationError;
 
+/// Encodes a 6-byte timer configuration (24-bit offset, 24-bit duration).
 pub fn encode_timer6(offset: i64, duration: i64, buf: &mut [u8]) -> Result<(), TimerConfigurationError> {
     if buf.len() < 6 {
         return Err(TimerConfigurationError::BufferTooSmall);
@@ -11,6 +12,7 @@ pub fn encode_timer6(offset: i64, duration: i64, buf: &mut [u8]) -> Result<(), T
     Ok(())
 }
 
+/// Encodes an 8-byte timer configuration (32-bit offset, 32-bit duration).
 pub fn encode_timer8(offset: i64, duration: i64, buf: &mut [u8]) -> Result<(), TimerConfigurationError> {
     if buf.len() < 8 {
         return Err(TimerConfigurationError::BufferTooSmall);
@@ -20,6 +22,7 @@ pub fn encode_timer8(offset: i64, duration: i64, buf: &mut [u8]) -> Result<(), T
     Ok(())
 }
 
+/// Encodes a 10-byte timer configuration (40-bit offset, 40-bit duration).
 pub fn encode_timer10(offset: i64, duration: i64, buf: &mut [u8]) -> Result<(), TimerConfigurationError> {
     if buf.len() < 10 {
         return Err(TimerConfigurationError::BufferTooSmall);

@@ -3,16 +3,25 @@ use crate::time_format::names::*;
 use crate::time_format::utils::{iso_week, day_of_week};
 use core::fmt::{Write, Result};
 
+/// A value that can be formatted as a date or time.
 #[derive(Debug, Clone, Copy)]
 pub enum DateTimeValue {
+    /// A millisecond timestamp or duration.
     Millis(u64),
+    /// A specific date.
     Date {
+        /// The year (e.g., 2026).
         year: i32,
+        /// The month (1-12).
         month: u32,
+        /// The day (1-31).
         day: u32,
     },
 }
 
+/// Renders a `DateTimeValue` into the provided buffer using a compact format byte.
+///
+/// This is the core formatting function used by `render_millis`.
 pub fn render_format(value: DateTimeValue, format_byte: u8, buffer: &mut dyn Write) -> Result {
     let format = CompactFormat::from_byte(format_byte).ok_or(core::fmt::Error)?;
     
