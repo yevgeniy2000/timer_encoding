@@ -77,12 +77,14 @@ pub mod timer_configurations;
 pub mod timed_strings;
 pub mod value;
 pub mod textures;
+pub mod timer_segments;
 
 pub use time_format::{render_millis, render_format, DateTimeValue};
 pub use timer_configuration::{Timer, Timer6, Timer8, Timer10, TimerRef, TimerConfigurationError};
 pub use timer_configurations::{TimerConfigurations, TimerConfigurationsError};
 pub use timed_strings::{TimedStrings, TimedStringsError, TimerProvider};
 pub use textures::{TexturesTable, TexturesError};
+pub use timer_segments::{TimerSegments, TimerSegmentsError};
 
 #[cfg(feature = "encoder")]
 pub mod encoder {
@@ -92,4 +94,5 @@ pub mod encoder {
     pub use crate::timed_strings::encoder as strings_encoder;
     pub use crate::value::encoder as value_encoder;
     pub use crate::textures::encoder as textures_encoder;
+    pub use crate::timer_segments::encoder as segments_encoder;
 }

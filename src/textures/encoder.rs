@@ -137,7 +137,7 @@ fn encode_gradient(gradient: &Gradient, buffer: &mut [u8]) -> Result<usize, Text
 }
 
 /// Encodes a canvas into the buffer.
-fn encode_canvas(canvas: &Canvas, buffer: &mut [u8], text_id_size: usize) -> Result<usize, TexturesError> {
+pub fn encode_canvas(canvas: &Canvas, buffer: &mut [u8], text_id_size: usize) -> Result<usize, TexturesError> {
     if buffer.len() < 2 {
         return Err(TexturesError::TruncatedInput);
     }

@@ -298,7 +298,7 @@ impl CanvasElement {
 
 impl Canvas {
     /// Decodes a canvas payload containing multiple elements.
-    fn decode(buffer: &[u8], text_id_size: usize, current_texture_id: u16) -> Result<(Self, usize), TexturesError> {
+    pub fn decode(buffer: &[u8], text_id_size: usize, current_texture_id: u16) -> Result<(Self, usize), TexturesError> {
         if buffer.len() < 2 {
             return Err(TexturesError::TruncatedInput);
         }
