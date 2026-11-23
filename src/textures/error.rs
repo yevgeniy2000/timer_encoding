@@ -24,6 +24,8 @@ pub enum TexturesError {
     UnknownIcon,
     /// An error occurred in the underlying `value` module.
     ValueError(ValueError),
+    /// A shape refers to a non-existent text ID.
+    InvalidTextId,
 }
 
 impl From<ValueError> for TexturesError {
@@ -45,6 +47,7 @@ impl fmt::Display for TexturesError {
             TexturesError::EmptyGradient => write!(f, "Empty gradient points"),
             TexturesError::UnknownIcon => write!(f, "Unknown icon ID"),
             TexturesError::ValueError(err) => write!(f, "Value error: {}", err),
+            TexturesError::InvalidTextId => write!(f, "Invalid text reference"),
         }
     }
 }

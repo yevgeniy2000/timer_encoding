@@ -1,5 +1,6 @@
 #[cfg(test)]
 mod tests {
+    #[cfg(feature = "encoder")]
     use crate::time_format::encoding::{CompactFormat, DateNamedKind, DateNumericKind, Stunde12Kind, TimeRange, TimeSuffix};
     use crate::time_format::renderer::DateTimeValue;
 
@@ -43,6 +44,22 @@ mod tests {
     }
 
     #[test]
+    fn test_render_date_basic() {
+        let mut buf = FixedBuffer::new();
+        let val = DateTimeValue::Date { year: 2026, month: 10, day: 13 };
+        // 0xC0: YYYY-MM-DD (11000000)
+        assert_eq!(format_to_str(val, 0xC0, &mut buf), "2026-10-13");
+    }
+
+    #[test]
+    fn test_render_basic() {
+        let mut buf = FixedBuffer::new();
+        // 0x05: HourMinute, LeadingZero (RRRRR=1, O=0, L=1) -> 00000101
+        assert_eq!(format_millis_to_str(3660000, 0x05, &mut buf), "01:01");
+    }
+
+    #[test]
+    #[cfg(feature = "encoder")]
     fn test_time_ranges() {
         let mut buf = FixedBuffer::new();
         let val = 3661000 + 123; // 1h 1m 1s 123ms
@@ -64,6 +81,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "encoder")]
     fn test_stunde12() {
         let mut buf = FixedBuffer::new();
         let val_pm = DateTimeValue::Millis(3600000 * 13 + 60000 * 5); // 13:05 -> 1:05 PM
@@ -76,6 +94,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "encoder")]
     fn test_dates_numeric() {
         let mut buf = FixedBuffer::new();
         let val = DateTimeValue::Date { year: 2026, month: 10, day: 13 };
@@ -84,6 +103,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "encoder")]
     fn test_dates_named_german() {
         let mut buf = FixedBuffer::new();
         let val = DateTimeValue::Date { year: 2026, month: 10, day: 13 }; // Tuesday
@@ -103,6 +123,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "encoder")]
     fn test_iso_week() {
         let mut buf = FixedBuffer::new();
         let val = DateTimeValue::Date { year: 2026, month: 1, day: 1 };
@@ -111,6 +132,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(feature = "encoder")]
     fn test_symmetry() {
         for b in 0..=255 {
             if let Some(fmt) = CompactFormat::from_byte(b) {

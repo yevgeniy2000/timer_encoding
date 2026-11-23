@@ -92,23 +92,6 @@ fn test_boundary_access() {
     }
 }
 
-#[cfg(feature = "encoder")]
-#[test]
-fn test_modulo_logic() {
-    let mut buffer = [0u8; 100];
-    let timers = [
-        TimerConfigParams { offset: 150, duration: 100 },   // 150 % 100 = 50
-        TimerConfigParams { offset: -150, duration: 100 },  // -150 % 100 = -50
-        TimerConfigParams { offset: 150, duration: -100 },  // 150 % |-100| = 50
-        TimerConfigParams { offset: -150, duration: -100 }, // -150 % |-100| = -50
-    ];
-    
-    let (size, _) = create_configurations_buffer(&timers, &mut buffer).unwrap();
-    let configs = TimerConfigurations::new(&buffer[..size]).unwrap();
-    assert_eq!(configs.get(1).unwrap().offset(), -50);
-    assert_eq!(configs.get(2).unwrap().offset(), 50);
-    assert_eq!(configs.get(3).unwrap().offset(), -50);
-}
 
 #[test]
 fn test_invalid_buffer() {
@@ -142,24 +125,43 @@ fn test_equivalent_timers() {
     let (size, positions) = create_configurations_buffer(&timers, &mut buffer).unwrap();
     let configs = TimerConfigurations::new(&buffer[..size]).unwrap();
     
-    // Only 2 unique timers should be stored
-    assert_eq!(configs.total_count().unwrap(), 2);
+    // Only 4 unique timers should be stored
+    assert_eq!(configs.total_count().unwrap(), 4);
     
     // Check mapping
     assert_eq!(positions.len(), 5);
-    assert_eq!(positions[0], positions[1]);
-    assert_eq!(positions[0], positions[4]);
-    assert_eq!(positions[2], positions[3]);
-    assert_ne!(positions[0], positions[2]);
+    assert_eq!(positions[0], 0);
+    assert_eq!(positions[1], 1);
+    assert_eq!(positions[2], 2);
+    assert_eq!(positions[3], 2);
+    assert_eq!(positions[4], 3);
     
     // Verify stored values
     let t0 = configs.get(positions[0]).unwrap();
-    assert_eq!(t0.offset(), 50);
+    assert_eq!(t0.offset(), 150);
     assert_eq!(t0.duration(), 100);
     
-    let t1 = configs.get(positions[2]).unwrap();
-    assert_eq!(t1.offset(), 10);
-    assert_eq!(t1.duration(), 0);
+    let t2 = configs.get(positions[2]).unwrap();
+    assert_eq!(t2.offset(), 10);
+    assert_eq!(t2.duration(), 0);
+}
+
+#[cfg(feature = "encoder")]
+#[test]
+fn test_reproduce_offset_duration_bug() {
+    let mut buffer = [0u8; 100];
+    let timers = [
+        TimerConfigParams { offset: 5000, duration: 5000 },
+    ];
+    
+    let (size, positions) = create_configurations_buffer(&timers, &mut buffer).unwrap();
+    let configs = TimerConfigurations::new(&buffer[..size]).unwrap();
+    
+    let t = configs.get(positions[0]).unwrap();
+    // Derzeit wird 5000 % 5000 = 0 gespeichert.
+    // Das führt dazu, dass ein 5s-Timer bei t=0 bereits bei 00:00 steht.
+    // Er sollte aber bei 5000 stehen.
+    assert_eq!(t.offset(), 5000, "Offset should be 5000, but got {}", t.offset());
 }
 
 #[test]

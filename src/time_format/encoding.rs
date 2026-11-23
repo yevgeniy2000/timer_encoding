@@ -308,6 +308,7 @@ impl CompactFormat {
         }
     }
 
+    #[cfg(feature = "encoder")]
     pub fn to_byte(&self) -> u8 {
         match self {
             CompactFormat::TimeRange { range, overflow, leading_zero } => {

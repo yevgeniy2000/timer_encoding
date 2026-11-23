@@ -12,6 +12,10 @@ pub enum ColorValue {
 }
 
 impl ColorValue {
+    pub fn new_static(r: u8, g: u8, b: u8) -> Self {
+        ColorValue::Static(StaticColorValue::new(Color::new(r, g, b)))
+    }
+
     pub fn evaluate(&self, timestamp_ms: u64) -> Color {
         match self {
             ColorValue::Static(s) => s.color,
@@ -80,6 +84,10 @@ pub enum PositionValue {
 }
 
 impl PositionValue {
+    pub fn new_static(x: i16, y: i16) -> Self {
+        PositionValue::Static(StaticPositionValue::new(Position::new(x, y)))
+    }
+
     pub fn evaluate(&self, timestamp_ms: u64) -> Position {
         match self {
             PositionValue::Static(s) => s.position,
@@ -147,6 +155,10 @@ pub enum AngleValue {
 }
 
 impl AngleValue {
+    pub fn new_static(value: u8) -> Self {
+        AngleValue::Static(StaticAngleValue::new(Angle::new(value)))
+    }
+
     pub fn evaluate(&self, timestamp_ms: u64) -> Angle {
         match self {
             AngleValue::Static(s) => s.angle,

@@ -1,6 +1,7 @@
 use super::*;
 #[cfg(feature = "encoder")]
 use super::encoder::*;
+#[cfg(feature = "encoder")]
 use crate::value::*;
 use alloc::vec;
 
@@ -17,7 +18,7 @@ fn test_color_texture_table() {
     assert_eq!(buffer[0..2], 1u16.to_le_bytes());
     assert_eq!(buffer[2], 0x00); // Texture kind Color
     
-    let (table, consumed) = TexturesTable::decode(&buffer[..size], 4).unwrap();
+    let (table, consumed) = TexturesTable::decode(&buffer[..size], 4, 65535).unwrap();
     assert_eq!(consumed, size);
     assert_eq!(table.textures.len(), 1);
     if let Texture::Color(c) = &table.textures[0] {
@@ -44,7 +45,7 @@ fn test_linear_gradient() {
     let mut buffer = [0u8; 256];
     let size = collector.build(&mut buffer, 4).unwrap();
     
-    let (table, consumed) = TexturesTable::decode(&buffer[..size], 4).unwrap();
+    let (table, consumed) = TexturesTable::decode(&buffer[..size], 4, 65535).unwrap();
     assert_eq!(consumed, size);
     if let Texture::Gradient(Gradient::Linear(g)) = &table.textures[0] {
         assert_eq!(g.direction, gradient.direction);
@@ -76,7 +77,7 @@ fn test_2d_gradient() {
     let mut buffer = [0u8; 256];
     let size = collector.build(&mut buffer, 4).unwrap();
     
-    let (table, consumed) = TexturesTable::decode(&buffer[..size], 4).unwrap();
+    let (table, consumed) = TexturesTable::decode(&buffer[..size], 4, 65535).unwrap();
     assert_eq!(consumed, size);
     if let Texture::Gradient(Gradient::TwoDimensional(g)) = &table.textures[0] {
         assert_eq!(g.points.len(), 2);
@@ -97,7 +98,7 @@ fn test_canvas_with_icon() {
     let mut buffer = [0u8; 128];
     let size = collector.build(&mut buffer, 4).unwrap();
     
-    let (table, _) = TexturesTable::decode(&buffer[..size], 4).unwrap();
+    let (table, _) = TexturesTable::decode(&buffer[..size], 4, 0x05000000).unwrap();
     if let Texture::Canvas(c) = &table.textures[0] {
         assert_eq!(c.elements.len(), 1);
         assert_eq!(c.elements[0], CanvasElement::Icon(IconId::WeatherSun));
@@ -118,6 +119,7 @@ fn test_canvas_with_all_shapes() {
             vertical_anchor: VerticalAnchor::Middle,
             horizontal_anchor: HorizontalAnchor::Center,
             font_id: 1,
+            font_height: 12,
             text_id: vec![1, 2, 3, 4],
         }),
         Shape::Rect(RectShape {
@@ -148,7 +150,7 @@ fn test_canvas_with_all_shapes() {
     let mut buffer = [0u8; 512];
     let size = collector.build(&mut buffer, 4).unwrap();
     
-    let (table, _) = TexturesTable::decode(&buffer[..size], 4).unwrap();
+    let (table, _) = TexturesTable::decode(&buffer[..size], 4, 0x05000000).unwrap();
     if let Texture::Canvas(c) = &table.textures[1] {
         assert_eq!(c.elements.len(), 4);
     } else {
@@ -176,7 +178,7 @@ fn test_texture_reference_validation() {
 
     let mut buffer = [0u8; 256];
     let size = collector.build(&mut buffer, 4).unwrap();
-    assert!(TexturesTable::decode(&buffer[..size], 4).is_ok());
+    assert!(TexturesTable::decode(&buffer[..size], 4, 65535).is_ok());
 
     // Invalid reference (to self or future)
     let mut invalid_buffer = buffer;
@@ -199,22 +201,22 @@ fn test_texture_reference_validation() {
     
     // Set reference to 1 (self)
     invalid_buffer[tid_offset..tid_offset + 2].copy_from_slice(&1u16.to_le_bytes());
-    assert_eq!(TexturesTable::decode(&invalid_buffer[..size], 4).unwrap_err(), TexturesError::InvalidReference);
+    assert_eq!(TexturesTable::decode(&invalid_buffer[..size], 4, 65535).unwrap_err(), TexturesError::InvalidReference);
 
     // Set reference to 2 (future)
     invalid_buffer[tid_offset..tid_offset + 2].copy_from_slice(&2u16.to_le_bytes());
-    assert_eq!(TexturesTable::decode(&invalid_buffer[..size], 4).unwrap_err(), TexturesError::InvalidReference);
+    assert_eq!(TexturesTable::decode(&invalid_buffer[..size], 4, 65535).unwrap_err(), TexturesError::InvalidReference);
 }
 
 #[test]
 fn test_rejection_of_invalid_values() {
     // Invalid texture kind
     let buf = [1, 0, 0x03]; // 1 texture, kind 0x03
-    assert_eq!(TexturesTable::decode(&buf, 4).unwrap_err(), TexturesError::InvalidDiscriminant);
+    assert_eq!(TexturesTable::decode(&buf, 4, 65535).unwrap_err(), TexturesError::InvalidDiscriminant);
 
     // Invalid gradient kind
     let buf = [1, 0, 0x01, 0x02]; // 1 texture, Gradient, kind 0x02
-    assert_eq!(TexturesTable::decode(&buf, 4).unwrap_err(), TexturesError::InvalidDiscriminant);
+    assert_eq!(TexturesTable::decode(&buf, 4, 65535).unwrap_err(), TexturesError::InvalidDiscriminant);
 
     // Invalid anchor
     // ... more detailed tests can be added
@@ -234,7 +236,7 @@ fn test_texture_collector_deduplication() {
 #[test]
 fn test_truncated_input() {
     let buf = [1, 0]; // 1 texture expected, but end of buffer
-    assert_eq!(TexturesTable::decode(&buf, 4).unwrap_err(), TexturesError::TruncatedInput);
+    assert_eq!(TexturesTable::decode(&buf, 4, 65535).unwrap_err(), TexturesError::TruncatedInput);
 }
 
 #[test]
@@ -255,7 +257,7 @@ fn test_linear_gradient_non_increasing_stops() {
     buf.push(100); // Stop 1 position (EQUAL to stop 0)
     buf.extend_from_slice(&[0,0,0,0, 0, 255, 0]); // Stop 1 color
     
-    assert_eq!(TexturesTable::decode(&buf, 4).unwrap_err(), TexturesError::InvalidLength);
+    assert_eq!(TexturesTable::decode(&buf, 4, 65535).unwrap_err(), TexturesError::InvalidLength);
 }
 
 #[test]
@@ -263,8 +265,9 @@ fn test_invalid_anchor() {
     let mut buf = vec![1, 0, 0x02, 1, 0, 0x00, 0x00]; // 1 texture, Canvas, 1 element, TexturedShape, TextShape
     buf.extend_from_slice(&[0,0,0,0, 0, 0, 0, 0]); // PositionValue (static 0,0) - 4 bytes period + 4 bytes pos
     buf.push(0b11000000); // Anchor V=3 (invalid), H=0, Font=0
+    buf.push(12); // font_height
     buf.extend_from_slice(&[0,0,0,0]); // text_id
     buf.extend_from_slice(&[0,0]); // texture_id
     
-    assert_eq!(TexturesTable::decode(&buf, 4).unwrap_err(), TexturesError::InvalidAnchor);
+    assert_eq!(TexturesTable::decode(&buf, 4, 65535).unwrap_err(), TexturesError::InvalidAnchor);
 }

@@ -34,15 +34,7 @@ pub struct TimerConfigParams {
 
 impl PartialEq for TimerConfigParams {
     fn eq(&self, other: &Self) -> bool {
-        if self.duration != other.duration {
-            return false;
-        }
-        if self.duration == 0 {
-            self.offset == other.offset
-        } else {
-            let abs_dur = self.duration.abs();
-            (self.offset % abs_dur) == (other.offset % abs_dur)
-        }
+        self.duration == other.duration && self.offset == other.offset
     }
 }
 
@@ -59,14 +51,9 @@ fn get_byte_length(i: i64, offset: i64) -> (i64, usize){
 }
 
 fn get_timer_type(params: &TimerConfigParams) -> (i64, usize) {
-    if params.duration != 0 {
-        let effective_offset = params.offset % params.duration.abs();
-        let dur = params.duration;
-        get_byte_length(dur, effective_offset)
-    } else {
-        let off = params.offset;
-        get_byte_length(off, off)
-    }
+    let off = params.offset;
+    let dur = params.duration;
+    get_byte_length(dur, off)
 }
 
 /// Creates a compact configurations buffer from a list of timer parameters.

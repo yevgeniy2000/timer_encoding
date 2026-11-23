@@ -1,6 +1,8 @@
 use alloc::string::String;
 use alloc::vec::Vec;
+#[cfg(feature = "encoder")]
 use alloc::vec;
+#[cfg(feature = "encoder")]
 use super::TimedStringsError;
 #[cfg(feature = "encoder")]
 use super::encoder::create_timed_strings_buffer;
@@ -58,6 +60,7 @@ pub struct TimedStringCollector {
     timer_id_width: usize,
 }
 
+#[cfg(feature = "encoder")]
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum InternalEntry {
     Timer(u8, u16),

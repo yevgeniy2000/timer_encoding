@@ -43,6 +43,8 @@ pub enum TimedStringsError {
     FormattingError,
     /// The configuration (e.g., ID width) is not supported.
     UnsupportedConfiguration,
+    /// A TimerString refers to a non-existent timer ID.
+    InvalidTimerId,
 }
 
 impl From<core::fmt::Error> for TimedStringsError {

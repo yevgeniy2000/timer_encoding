@@ -78,6 +78,11 @@ pub mod timed_strings;
 pub mod value;
 pub mod textures;
 pub mod timer_segments;
+pub mod timer_message;
+pub mod geometry;
+pub mod image;
+pub mod mono_font;
+pub mod fonts;
 
 pub use time_format::{render_millis, render_format, DateTimeValue};
 pub use timer_configuration::{Timer, Timer6, Timer8, Timer10, TimerRef, TimerConfigurationError};
@@ -85,14 +90,19 @@ pub use timer_configurations::{TimerConfigurations, TimerConfigurationsError};
 pub use timed_strings::{TimedStrings, TimedStringsError, TimerProvider};
 pub use textures::{TexturesTable, TexturesError};
 pub use timer_segments::{TimerSegments, TimerSegmentsError};
+pub use timer_message::{TimerMessage, TimerMessageError};
 
 #[cfg(feature = "encoder")]
 pub mod encoder {
     pub use crate::time_format::encoder::*;
     pub use crate::timer_configuration::encoder::*;
-    pub use crate::timer_configurations::encoder as configurations_encoder;
+    pub use crate::timer_configurations::encoder::{self as configurations_encoder, TimerConfigParams};
+    pub use crate::value::{ColorValue, PositionValue, AngleValue};
+    pub use crate::textures::{VerticalAnchor, HorizontalAnchor, IconId};
     pub use crate::timed_strings::encoder as strings_encoder;
     pub use crate::value::encoder as value_encoder;
     pub use crate::textures::encoder as textures_encoder;
     pub use crate::timer_segments::encoder as segments_encoder;
+    pub use crate::timer_message::{TimerMessageEncoder, TimerMessageBuilder};
+    pub use crate::timer_message::builder::*;
 }

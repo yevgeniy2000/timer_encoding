@@ -10,7 +10,9 @@ use crate::time_format::render_format;
 /// 3. `ComposedString`: A sequence of references to other strings.
 ///
 /// All strings are stored in a single byte buffer with optimized ID and offset widths.
+#[derive(Debug)]
 pub struct TimedStrings<'a> {
+    pub(crate) buffer: &'a [u8],
     n: usize,
     t: usize,
     r: usize,
@@ -18,24 +20,45 @@ pub struct TimedStrings<'a> {
     string_id_size: usize,
     timer_id_width: usize,
     
-    timer_section: &'a [u8],
-    raw_section: RawSection<'a>,
-    composed_section: ComposedSection<'a>,
+    pub(crate) timer_section: &'a [u8],
+    pub(crate) raw_section: RawSection<'a>,
+    pub(crate) composed_section: ComposedSection<'a>,
 }
 
-struct RawSection<'a> {
-    offset_size: usize,
-    offsets: &'a [u8],
-    payload: &'a [u8],
+#[derive(Debug)]
+pub(crate) struct RawSection<'a> {
+    pub(crate) offset_size: usize,
+    pub(crate) offsets: &'a [u8],
+    pub(crate) payload: &'a [u8],
 }
 
-struct ComposedSection<'a> {
-    offset_size: usize,
-    offsets: &'a [u8],
-    payload: &'a [u8],
+#[derive(Debug)]
+pub(crate) struct ComposedSection<'a> {
+    pub(crate) offset_size: usize,
+    pub(crate) offsets: &'a [u8],
+    pub(crate) payload: &'a [u8],
 }
 
 impl<'a> TimedStrings<'a> {
+    /// Returns the total number of strings in this collection.
+    pub fn count(&self) -> usize {
+        self.n
+    }
+
+    /// Returns the total number of strings in this collection as a `usize`.
+    pub fn total_count(&self) -> usize {
+        self.n
+    }
+
+    /// Returns the size in bytes used for string IDs in this collection.
+    pub fn string_id_size(&self) -> usize {
+        self.string_id_size
+    }
+
+    /// Returns the raw buffer containing the encoded strings.
+    pub fn buffer(&self) -> &'a [u8] {
+        self.buffer
+    }
     /// Initializes a `TimedStrings` collection from a serialized byte buffer.
     ///
     /// The `timer_id_width` must match the width used when the buffer was encoded.
@@ -43,6 +66,16 @@ impl<'a> TimedStrings<'a> {
     /// of raw strings and backward-reference invariants for composed strings.
     pub fn new(buffer: &'a [u8], timer_id_width: usize) -> Result<Self, TimedStringsError> {
         let mut cursor = 0;
+
+        // 0. Settings (timer_id_width)
+        if buffer.is_empty() {
+            return Err(TimedStringsError::InconsistentLength);
+        }
+        let encoded_timer_id_width = (buffer[cursor] + 1) as usize;
+        if encoded_timer_id_width != timer_id_width {
+            return Err(TimedStringsError::UnsupportedConfiguration);
+        }
+        cursor += 1;
 
         // 1. Total number of strings N (var-length)
         let (n, bytes_read) = decode_var_counter(&buffer[cursor..])?;
@@ -162,6 +195,7 @@ impl<'a> TimedStrings<'a> {
         }
 
         let instance = Self {
+            buffer,
             n,
             t,
             r,
@@ -204,6 +238,19 @@ impl<'a> TimedStrings<'a> {
                 if ref_id as usize >= self.n {
                     return Err(TimedStringsError::PositionOutOfBounds);
                 }
+            }
+        }
+        Ok(())
+    }
+
+    /// Validates that all `TimerString` records refer to a valid `timer_id`.
+    pub fn validate_timer_ids(&self, timer_count: u16) -> Result<(), TimedStringsError> {
+        let record_size = 1 + self.timer_id_width;
+        for i in 0..self.t {
+            let offset = i * record_size;
+            let timer_id = decode_le(&self.timer_section[offset + 1 .. offset + 1 + self.timer_id_width]) as u16;
+            if timer_id >= timer_count {
+                return Err(TimedStringsError::InvalidTimerId);
             }
         }
         Ok(())

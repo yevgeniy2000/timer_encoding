@@ -6,7 +6,7 @@ pub mod creation;
 #[cfg(test)]
 mod tests;
 
-pub use decoding::TimerSegments;
+pub use decoding::{TimerSegments, TimerSegmentView};
 pub use creation::{TimerSegment, TimerSegmentHandle};
 #[cfg(feature = "encoder")]
 pub use creation::{TimerSequenceCollector, TimerSegmentIds};
@@ -32,6 +32,8 @@ pub enum TimerSegmentsError {
     ArithmeticOverflow,
     /// The configuration is not supported.
     UnsupportedConfiguration,
+    /// A segment refers to a non-existent text ID.
+    InvalidTextId,
     /// Error from the textures module.
     TexturesError(crate::textures::TexturesError),
 }

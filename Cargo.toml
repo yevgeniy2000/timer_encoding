@@ -6,6 +6,9 @@ edition = "2024"
 [dependencies]
 libm = "0.2"
 
+[dev-dependencies]
+fontdue = "0.9"
+
 [features]
 default = ["std"]
 std = []

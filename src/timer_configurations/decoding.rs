@@ -5,6 +5,7 @@ use super::TimerConfigurationsError;
 ///
 /// The buffer contains variable-length counters for three types of timers (6, 8, and 10 bytes),
 /// followed by the raw timer data segments.
+#[derive(Debug)]
 pub struct TimerConfigurations<'a> {
     buffer: &'a [u8],
     pub(super) count6: usize,
@@ -119,9 +120,14 @@ impl<'a> TimerConfigurations<'a> {
     /// Calculated as `(total_count >> 8) + 1`.
     pub fn get_position_length(&self) -> u16 {
         match self.total_count() {
-            Ok(count) => (count >> 8) + 1,
+            Ok(count) => if count <= 256 { 1 } else { 2 },
             Err(_) => 0,
         }
+    }
+
+    /// Returns the raw buffer containing the encoded configurations.
+    pub fn buffer(&self) -> &'a [u8] {
+        self.buffer
     }
 }
 

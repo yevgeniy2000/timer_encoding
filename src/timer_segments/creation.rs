@@ -40,16 +40,18 @@ pub struct TimerSequenceCollector {
     pool: Vec<InternalSegment>,
     handles: Vec<usize>,
     id_len: usize,
+    text_id_size: usize,
     restart: bool,
 }
 
 #[cfg(feature = "encoder")]
 impl TimerSequenceCollector {
-    pub fn new(id_len: usize, restart: bool) -> Self {
+    pub fn new(id_len: usize, text_id_size: usize, restart: bool) -> Self {
         Self {
             pool: Vec::new(),
             handles: Vec::new(),
             id_len,
+            text_id_size,
             restart,
         }
     }
@@ -105,7 +107,7 @@ impl TimerSequenceCollector {
                     pool_map.push((0, raws.len()));
                     raws.push((*duration_ms, canvas.clone()));
                 }
-                InternalSegment::Composed { repetition_count, sequence: _ } => {
+                InternalSegment::Composed { repetition_count: _, sequence: _ } => {
                     pool_map.push((1, composed.len()));
                     composed.push(segment.clone());
                 }
@@ -138,6 +140,7 @@ impl TimerSequenceCollector {
 
         let size = create_timer_segments_buffer(
             self.id_len,
+            self.text_id_size,
             self.restart,
             starting_id,
             &raws,

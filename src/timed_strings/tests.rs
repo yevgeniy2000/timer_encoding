@@ -1,14 +1,21 @@
+#[cfg(feature = "encoder")]
 use alloc::vec::Vec;
+#[cfg(feature = "encoder")]
 use alloc::format;
 use super::*;
 use super::decoding::TimedStrings;
+#[cfg(feature = "encoder")]
 use crate::timed_format;
 #[cfg(feature = "encoder")]
 use super::encoder::create_timed_strings_buffer;
+#[cfg(feature = "encoder")]
 use crate::time_format::DateTimeValue;
+#[cfg(feature = "encoder")]
 use crate::time_format::encoding::{CompactFormat, TimeRange};
 
+#[cfg(feature = "encoder")]
 struct MockTimerProvider;
+#[cfg(feature = "encoder")]
 impl TimerProvider for MockTimerProvider {
     fn get_timer_value(&self, timer_id: u16, _time: i64) -> Option<DateTimeValue> {
         if timer_id == 42 {
@@ -118,6 +125,7 @@ fn test_backward_reference_validation() {
     // Composed Section: [1, 1, 3]  (offset 1, payload [3])
     
     let malformed = [
+        0,       // Settings: timer_id_width = 1 (encoded as 0)
         3, 0, 2, // Header: N=3, t=0, r=2
         1, 1, 2, b'A', b'B', // Raw: offset_size=1, offsets=[1, 2], payload="AB"
         1, 1, 3 // Composed: offset_size=1, offsets=[1], payload=[3]
@@ -130,6 +138,7 @@ fn test_backward_reference_validation() {
 #[test]
 fn test_self_reference_validation() {
     let malformed = [
+        0, // Settings: timer_id_width = 1
         3, 0, 2,
         1, 1, 2, b'A', b'B',
         1, 1, 2 // Composed ID 2 references ID 2
@@ -141,6 +150,7 @@ fn test_self_reference_validation() {
 #[test]
 fn test_utf8_validation() {
     let malformed = [
+        0, // Settings: timer_id_width = 1
         1, 0, 1,
         1, 1, 0xFF, // Raw: offset_size=1, offsets=[1], payload=[0xFF]
         1 // Composed: offset_size=1, no offsets, no payload
@@ -161,8 +171,8 @@ fn test_offset_size_boundaries() {
     let size = create_timed_strings_buffer(&[], &raw_strings, &[], 1, &mut buffer).unwrap();
     
     // Check that raw_offset_size is 2 (at buffer index for N=1, t=0, r=1)
-    // N=1 (1 byte), t=0 (1 byte), r=1 (1 byte) -> index 3
-    assert_eq!(buffer[3], 2);
+    // N=1 (1 byte), t=0 (1 byte), r=1 (1 byte) -> index 4 (including settings byte)
+    assert_eq!(buffer[4], 2);
     
     let ts = TimedStrings::new(&buffer[..size], 1).unwrap();
     assert_eq!(ts.resolve_to_string(0, 0, &MockTimerProvider).unwrap(), large_string);
@@ -283,7 +293,8 @@ fn test_collector_optimization_substring() {
     assert_eq!(ts.resolve_to_string(ids.get(h3), 0, &p).unwrap(), s3);
     
     // N should be 7: 4 Raws (prefix, Steve, Max, John) + 3 Composed
-    assert_eq!(buffer[0], 7);
+    assert_eq!(buffer[0], 0); // Settings
+    assert_eq!(buffer[1], 7); // N
 }
 
 #[test]
@@ -306,7 +317,8 @@ fn test_collector_optimization_inclusion() {
     assert_eq!(ts.resolve_to_string(ids.get(h2), 0, &p).unwrap(), s2);
     
     // N should be 3: 2 Raws + 1 Composed
-    assert_eq!(buffer[0], 3);
+    assert_eq!(buffer[0], 0); // Settings
+    assert_eq!(buffer[1], 3); // N
 }
 
 #[test]
@@ -341,5 +353,7 @@ fn test_collector_optimization_composed_subsequence() {
     assert_eq!(ts.resolve_to_string(ids.get(h2), 0, &p).unwrap(), "abce");
     
     // N > 256
-    assert_eq!(buffer[0], 255);
+    assert_eq!(buffer[0], 0); // Settings
+    assert_eq!(buffer[1], 255); // N (part 1)
+    assert_eq!(buffer[2], 13); // N (part 2: 255 + 13 = 268 strings: 260 raw + 5 raw + 1 shared + 2 composed)
 }

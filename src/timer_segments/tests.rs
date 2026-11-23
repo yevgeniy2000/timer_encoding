@@ -1,5 +1,7 @@
 use super::*;
-use crate::textures::{Canvas, TexturesTable};
+use crate::textures::{TexturesTable};
+#[cfg(feature = "encoder")]
+use crate::textures::Canvas;
 use alloc::vec;
 
 #[test]
@@ -19,7 +21,7 @@ fn test_header_id_lengths() {
             buffer[1 + id_len + 1 + i] = 0; // r=0
         }
 
-        let ts = TimerSegments::new(&buffer, &texture_table).unwrap();
+        let ts = TimerSegments::new(&buffer, texture_table.textures.len() as u16, 1, 65535).unwrap();
         assert_eq!(ts.id_len, id_len);
         assert_eq!(ts.starting_id, starting_id);
     }
@@ -35,24 +37,24 @@ fn test_restart_bit() {
     buffer[1] = 0; // starting_id
     buffer[2] = 0; // n=0
     buffer[3] = 0; // r=0
-    let ts = TimerSegments::new(&buffer[..4], &texture_table).unwrap();
+    let ts = TimerSegments::new(&buffer[..4], texture_table.textures.len() as u16, 1, 65535).unwrap();
     assert!(ts.restart);
     
     // Restart disabled
     buffer[0] = 0x00; // id_len=1, restart=false
-    let ts = TimerSegments::new(&buffer[..4], &texture_table).unwrap();
+    let ts = TimerSegments::new(&buffer[..4], texture_table.textures.len() as u16, 1, 65535).unwrap();
     assert!(!ts.restart);
     
     // Nonzero reserved bits
     buffer[0] = 0x08; // bit 3 set
-    assert!(TimerSegments::new(&buffer[..4], &texture_table).is_err());
+    assert!(TimerSegments::new(&buffer[..4], texture_table.textures.len() as u16, 1, 65535).is_err());
 }
 
 #[test]
 #[cfg(feature = "encoder")]
 fn test_encoder_decoder_roundtrip() {
     let texture_table = TexturesTable { textures: vec![] };
-    let mut collector = TimerSequenceCollector::new(2, true);
+    let mut collector = TimerSequenceCollector::new(2, 2, true);
     
     let raw1 = TimerSegment::Raw {
         duration_ms: 1000,
@@ -75,7 +77,7 @@ fn test_encoder_decoder_roundtrip() {
     let mut buffer = vec![0u8; 1024];
     let (size, _) = collector.build(hc, &mut buffer).unwrap();
     
-    let ts = TimerSegments::new(&buffer[..size], &texture_table).unwrap();
+    let ts = TimerSegments::new(&buffer[..size], texture_table.textures.len() as u16, 2, 65535).unwrap();
     assert_eq!(ts.n, 3);
     assert_eq!(ts.r, 2);
     assert_eq!(ts.starting_id, 2); // h1=0, h2=1, hc=2
@@ -104,14 +106,13 @@ fn test_duration_overflow() {
     buffer[14] = 0; // canvas elements count low byte
     buffer[15] = 0; // canvas elements count high byte
     
-    // Composed section: c=1, offset_size=1, offset=4, payload=[rep=2, len=1, id=0]
+    // Composed section: c=1, offset_size=1, offset=2, payload=[rep=2, id=0]
     buffer[16] = 1; // composed_offset_size
-    buffer[17] = 3; // offset
+    buffer[17] = 2; // offset
     buffer[18] = 2; // rep=2
-    buffer[19] = 1; // len=1
-    buffer[20] = 0; // id=0 (points to raw segment)
+    buffer[19] = 0; // id=0 (points to raw segment)
     
-    let ts = TimerSegments::new(&buffer[..21], &texture_table).unwrap();
+    let ts = TimerSegments::new(&buffer[..20], texture_table.textures.len() as u16, 2, 65535).unwrap();
     assert_eq!(ts.get_duration(0).unwrap(), u64::MAX);
     assert_eq!(ts.get_duration(1), Err(TimerSegmentsError::ArithmeticOverflow));
 }
@@ -142,13 +143,12 @@ fn test_timestamp_lookup() {
     
     // Composed 2
     buffer[27] = 1; // offset_size
-    buffer[28] = 4; // offset
+    buffer[28] = 3; // offset
     buffer[29] = 2; // rep=2
-    buffer[30] = 2; // len=2
-    buffer[31] = 0; // id 0
-    buffer[32] = 1; // id 1
+    buffer[30] = 0; // id 0
+    buffer[31] = 1; // id 1
     
-    let ts = TimerSegments::new(&buffer[..33], &texture_table).unwrap();
+    let ts = TimerSegments::new(&buffer[..32], texture_table.textures.len() as u16, 2, 65535).unwrap();
     
     // [0, 1000) -> 0
     assert_eq!(ts.get_timer_segment_id_by_time_since_start(0).unwrap(), 0);
@@ -184,7 +184,7 @@ fn test_restart_behavior() {
     buffer[6..14].copy_from_slice(&1000u64.to_le_bytes());
     buffer[14] = 0; buffer[15] = 0;
     
-    let ts = TimerSegments::new(&buffer[..16], &texture_table).unwrap();
+    let ts = TimerSegments::new(&buffer[..16], texture_table.textures.len() as u16, 2, 65535).unwrap();
     
     assert_eq!(ts.get_timer_segment_id_by_time_since_start(0).unwrap(), 0);
     assert_eq!(ts.get_timer_segment_id_by_time_since_start(999).unwrap(), 0);
@@ -215,13 +215,12 @@ fn test_zero_duration() {
     
     // Composed 2: [Raw 0, Raw 1]
     buffer[27] = 1; // offset_size
-    buffer[28] = 4; // offset
+    buffer[28] = 3; // offset
     buffer[29] = 1; // rep=1
-    buffer[30] = 2; // len=2
-    buffer[31] = 0;
-    buffer[32] = 1;
+    buffer[30] = 0;
+    buffer[31] = 1;
 
-    let ts = TimerSegments::new(&buffer[..33], &texture_table).unwrap();
+    let ts = TimerSegments::new(&buffer[..32], texture_table.textures.len() as u16, 2, 65535).unwrap();
     
     // Raw 0 is [0, 0), Raw 1 is [0, 1000). At t=0, Raw 1 should be active.
     assert_eq!(ts.get_timer_segment_id_by_time_since_start(0).unwrap(), 1);
@@ -242,7 +241,7 @@ fn test_entirely_zero_duration_sequence() {
     buffer[6..14].copy_from_slice(&0u64.to_le_bytes());
     buffer[14] = 0; buffer[15] = 0;
     
-    let ts = TimerSegments::new(&buffer[..16], &texture_table).unwrap();
+    let ts = TimerSegments::new(&buffer[..16], texture_table.textures.len() as u16, 2, 65535).unwrap();
     
     // Should return the raw segment even if duration is 0
     assert_eq!(ts.get_timer_segment_id_by_time_since_start(0).unwrap(), 0);

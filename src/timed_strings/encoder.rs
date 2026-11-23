@@ -37,6 +37,13 @@ pub fn create_timed_strings_buffer(
 
     let mut cursor = 0;
 
+    // 0. Settings (timer_id_width)
+    if cursor >= buffer.len() {
+        return Err(TimedStringsError::BufferTooSmall);
+    }
+    buffer[cursor] = (timer_id_width - 1) as u8;
+    cursor += 1;
+
     // 1. Total count N (var-length)
     cursor += encode_var_counter(n, &mut buffer[cursor..]).map_err(|_| TimedStringsError::BufferTooSmall)?;
 

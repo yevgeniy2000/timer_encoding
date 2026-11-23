@@ -43,21 +43,26 @@ impl TextureCollector {
     ///
     /// Returns the number of bytes written to the buffer.
     pub fn build(self, buffer: &mut [u8], text_id_size: usize) -> Result<usize, TexturesError> {
-        let mut cursor = 0;
-        if buffer.len() < 2 {
-            return Err(TexturesError::TruncatedInput);
-        }
-        let texture_count = self.textures.len() as u16;
-        buffer[0..2].copy_from_slice(&texture_count.to_le_bytes());
-        cursor += 2;
-
-        for texture in self.textures {
-            let size = encode_texture(&texture, &mut buffer[cursor..], text_id_size)?;
-            cursor += size;
-        }
-
-        Ok(cursor)
+        encode_textures_table(&self.textures, buffer, text_id_size)
     }
+}
+
+/// Encodes a list of textures into a texture table buffer.
+pub fn encode_textures_table(textures: &[Texture], buffer: &mut [u8], text_id_size: usize) -> Result<usize, TexturesError> {
+    let mut cursor = 0;
+    if buffer.len() < 2 {
+        return Err(TexturesError::TruncatedInput);
+    }
+    let texture_count = textures.len() as u16;
+    buffer[0..2].copy_from_slice(&texture_count.to_le_bytes());
+    cursor += 2;
+
+    for texture in textures {
+        let size = encode_texture(texture, &mut buffer[cursor..], text_id_size)?;
+        cursor += size;
+    }
+
+    Ok(cursor)
 }
 
 /// Encodes a single texture into the buffer.
@@ -215,6 +220,11 @@ fn encode_shape(shape: &Shape, buffer: &mut [u8], text_id_size: usize) -> Result
             }
             let anchor_and_font = ((text.vertical_anchor as u8) << 6) | ((text.horizontal_anchor as u8) << 4) | (text.font_id & 0x0F);
             buffer[cursor] = anchor_and_font;
+            cursor += 1;
+            if cursor >= buffer.len() {
+                return Err(TexturesError::TruncatedInput);
+            }
+            buffer[cursor] = text.font_height;
             cursor += 1;
             if text.text_id.len() != text_id_size {
                 return Err(TexturesError::InvalidLength);

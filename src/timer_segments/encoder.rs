@@ -5,6 +5,7 @@ use crate::textures::{Canvas, encoder::encode_canvas};
 
 pub fn create_timer_segments_buffer(
     id_len: usize,
+    text_id_size: usize,
     restart: bool,
     starting_id: u32,
     raw_segments: &[(u64, Canvas)],
@@ -51,8 +52,7 @@ pub fn create_timer_segments_buffer(
         encode_le(*duration_ms, &mut entry[0..8]);
         
         let mut canvas_buf = vec![0u8; 8192]; // Temporary buffer for canvas encoding
-        // We use id_len for text_id_size as discussed
-        let canvas_size = encode_canvas(canvas, &mut canvas_buf, id_len)
+        let canvas_size = encode_canvas(canvas, &mut canvas_buf, text_id_size)
             .map_err(TimerSegmentsError::TexturesError)?;
         entry.extend_from_slice(&canvas_buf[..canvas_size]);
         
@@ -89,7 +89,6 @@ pub fn create_timer_segments_buffer(
     for (repetition_count, sequence) in composed_segments {
         let mut entry = Vec::new();
         entry.push(*repetition_count);
-        entry.push(sequence.len() as u8);
         for &id in sequence {
             let mut id_buf = vec![0u8; id_len];
             encode_le(id as u64, &mut id_buf);
