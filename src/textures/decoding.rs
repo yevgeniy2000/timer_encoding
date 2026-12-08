@@ -3,6 +3,8 @@ use crate::textures::error::TexturesError;
 use crate::value::{ColorValue, PositionValue, AngleValue};
 use alloc::string::String;
 use alloc::vec;
+#[cfg(feature = "embedded-graphics")]
+use u8g2_fonts::FontRenderer;
 
 /// Vertical anchor position for text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,6 +37,13 @@ pub struct TextShape {
     pub font_id: u8,
     pub font_height: u8,
     pub text_id: Vec<u8>,
+}
+
+#[cfg(feature = "embedded-graphics")]
+impl TextShape {
+    pub fn get_font(&self) -> FontRenderer {
+        crate::fonts::titillium::get_titillium_font(self.font_height)
+    }
 }
 
 /// A rectangular shape defined by two corner points.

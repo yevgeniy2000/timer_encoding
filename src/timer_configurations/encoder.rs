@@ -1,6 +1,6 @@
 use alloc::vec::Vec;
 use super::TimerConfigurationsError;
-use crate::timer_configuration::encoder::{encode_timer6, encode_timer8, encode_timer10};
+use crate::timer_configuration::encoder::{encode_timer6, encode_timer8, encode_timer12};
 
 /// Encodes a value into a variable-length counter format.
 ///
@@ -45,20 +45,22 @@ fn get_byte_length(i: i64, offset: i64) -> (i64, usize){
         (offset, 6)
     } else if i >= -2_147_483_648 && i <= 2_147_483_647 {
         (offset, 8)
+    } else if i >= -140_737_488_355_328 && i <= 140_737_488_355_327 {
+        (offset, 12)
     } else {
-        (offset, 10)
+        (offset, 16)
     }
 }
 
 fn get_timer_type(params: &TimerConfigParams) -> (i64, usize) {
     let off = params.offset;
     let dur = params.duration;
-    get_byte_length(dur, off)
+    get_byte_length(if dur != 0 {dur} else {off}, off)
 }
 
 /// Creates a compact configurations buffer from a list of timer parameters.
 ///
-/// Automatically categorizes timers into 6, 8, or 10-byte formats based on their values
+/// Automatically categorizes timers into 6, 8, or 12-byte formats based on their values
 /// and applies modulo logic to offsets of countdown/count-up timers.
 /// Equivalent timers are merged to save space.
 ///
@@ -89,13 +91,14 @@ pub fn create_configurations_buffer(
 
     let mut count6 = 0;
     let mut count8 = 0;
-    let mut count10 = 0;
+    let mut count12 = 0;
 
     for &(_, _, size) in &unique_timers {
         match size {
             6 => count6 += 1,
             8 => count8 += 1,
-            10 => count10 += 1,
+            12 => count12 += 1,
+            16 => return Err(TimerConfigurationsError::ValueOutOfRange),
             _ => unreachable!(),
         }
     }
@@ -105,7 +108,7 @@ pub fn create_configurations_buffer(
     // Write counters
     cursor += encode_var_counter(count6, &mut buffer[cursor..])?;
     cursor += encode_var_counter(count8, &mut buffer[cursor..])?;
-    cursor += encode_var_counter(count10, &mut buffer[cursor..])?;
+    cursor += encode_var_counter(count12, &mut buffer[cursor..])?;
 
     let mut unique_to_global = Vec::with_capacity(unique_timers.len());
     for _ in 0..unique_timers.len() {
@@ -114,7 +117,7 @@ pub fn create_configurations_buffer(
 
     let mut p6 = 0;
     let mut p8 = count6;
-    let mut p10 = count6 + count8;
+    let mut p12 = count6 + count8;
 
     // 6-byte timer data
     for (i, &(t, off, size)) in unique_timers.iter().enumerate() {
@@ -144,17 +147,17 @@ pub fn create_configurations_buffer(
         }
     }
 
-    // 10-byte timer data
+    // 12-byte timer data
     for (i, &(t, off, size)) in unique_timers.iter().enumerate() {
-        if size == 10 {
-            if cursor + 10 > buffer.len() {
+        if size == 12 {
+            if cursor + 12 > buffer.len() {
                 return Err(TimerConfigurationsError::BufferTooSmall);
             }
-            encode_timer10(off, t.duration, &mut buffer[cursor..cursor + 10])
+            encode_timer12(off, t.duration, &mut buffer[cursor..cursor + 12])
                 .map_err(|_| TimerConfigurationsError::ValueOutOfRange)?;
-            unique_to_global[i] = p10 as u16;
-            p10 += 1;
-            cursor += 10;
+            unique_to_global[i] = p12 as u16;
+            p12 += 1;
+            cursor += 12;
         }
     }
 

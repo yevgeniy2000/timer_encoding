@@ -77,6 +77,10 @@ pub fn hour_decisecond(overflow: bool, leading_zero: bool, comma: bool) -> u8 {
     let range = if comma { TimeRange::HourDeciComma } else { TimeRange::HourDeciPoint };
     CompactFormat::TimeRange { range, overflow, leading_zero }.to_byte()
 }
+pub fn minute_decisecond(overflow: bool, leading_zero: bool, comma: bool) -> u8 {
+    let range = if comma { TimeRange::MinuteDeciComma } else { TimeRange::MinuteDeciPoint };
+    CompactFormat::TimeRange { range, overflow, leading_zero }.to_byte()
+}
 
 pub fn hour_millisecond(overflow: bool, leading_zero: bool, comma: bool) -> u8 {
     let range = if comma { TimeRange::HourMilliComma } else { TimeRange::HourMilliPoint };

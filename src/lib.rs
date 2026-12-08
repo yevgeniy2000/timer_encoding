@@ -81,11 +81,18 @@ pub mod timer_segments;
 pub mod timer_message;
 pub mod geometry;
 pub mod image;
-pub mod mono_font;
+#[cfg(feature = "embedded-graphics")]
 pub mod fonts;
 
+#[cfg(feature = "embedded-graphics")]
+pub unsafe fn get_image_raw_data<'a>(image: &embedded_graphics::image::ImageRaw<'a, embedded_graphics::pixelcolor::BinaryColor>) -> &'a [u8] {
+    let ptr: *const _ = image;
+    let data_slice_ptr: *const &[u8] = ptr as *const &[u8];
+    unsafe { *data_slice_ptr }
+}
+
 pub use time_format::{render_millis, render_format, DateTimeValue};
-pub use timer_configuration::{Timer, Timer6, Timer8, Timer10, TimerRef, TimerConfigurationError};
+pub use timer_configuration::{Timer, Timer6, Timer8, Timer12, TimerRef, TimerConfigurationError};
 pub use timer_configurations::{TimerConfigurations, TimerConfigurationsError};
 pub use timed_strings::{TimedStrings, TimedStringsError, TimerProvider};
 pub use textures::{TexturesTable, TexturesError};

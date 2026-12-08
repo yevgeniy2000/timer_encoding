@@ -39,10 +39,10 @@ fn test_one_of_each() {
     assert_eq!(res8.offset(), 2);
     assert_eq!(res8.size(), 8);
     
-    // Timer 2: 10-byte
-    let res10 = configs.get(2).unwrap();
-    assert_eq!(res10.offset(), 3);
-    assert_eq!(res10.size(), 10);
+    // Timer 2: 12-byte
+    let res12 = configs.get(2).unwrap();
+    assert_eq!(res12.offset(), 3);
+    assert_eq!(res12.size(), 12);
     
     assert!(configs.get(3).is_err());
 }

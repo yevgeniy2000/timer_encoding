@@ -5,6 +5,8 @@ edition = "2024"
 
 [dependencies]
 libm = "0.2"
+embedded-graphics = { version = "0.8", optional = true }
+u8g2-fonts = { version = "0.9.1", optional = true }
 
 [dev-dependencies]
 fontdue = "0.9"
@@ -13,3 +15,4 @@ fontdue = "0.9"
 default = ["std"]
 std = []
 encoder = []
+embedded-graphics = ["dep:embedded-graphics", "dep:u8g2-fonts"]

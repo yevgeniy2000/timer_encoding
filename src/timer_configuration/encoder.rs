@@ -23,12 +23,12 @@ pub fn encode_timer8(offset: i64, duration: i64, buf: &mut [u8]) -> Result<(), T
 }
 
 /// Encodes a 10-byte timer configuration (40-bit offset, 40-bit duration).
-pub fn encode_timer10(offset: i64, duration: i64, buf: &mut [u8]) -> Result<(), TimerConfigurationError> {
-    if buf.len() < 10 {
+pub fn encode_timer12(offset: i64, duration: i64, buf: &mut [u8]) -> Result<(), TimerConfigurationError> {
+    if buf.len() < 12 {
         return Err(TimerConfigurationError::BufferTooSmall);
     }
-    encode_i40_le(offset, &mut buf[0..5])?;
-    encode_i40_le(duration, &mut buf[5..10])?;
+    encode_i48_le(offset, &mut buf[0..6])?;
+    encode_i48_le(duration, &mut buf[6..12])?;
     Ok(())
 }
 
@@ -51,8 +51,8 @@ fn encode_i32_le(val: i64, buf: &mut [u8]) -> Result<(), TimerConfigurationError
     Ok(())
 }
 
-fn encode_i40_le(val: i64, buf: &mut [u8]) -> Result<(), TimerConfigurationError> {
-    if val < -549_755_813_888 || val > 549_755_813_887 {
+fn encode_i48_le(val: i64, buf: &mut [u8]) -> Result<(), TimerConfigurationError> {
+    if val < -140_737_488_355_328 || val > 140_737_488_355_327 {
         return Err(TimerConfigurationError::ValueOutOfRange);
     }
     buf[0] = val as u8;
@@ -60,5 +60,6 @@ fn encode_i40_le(val: i64, buf: &mut [u8]) -> Result<(), TimerConfigurationError
     buf[2] = (val >> 16) as u8;
     buf[3] = (val >> 24) as u8;
     buf[4] = (val >> 32) as u8;
+    buf[5] = (val >> 40) as u8;
     Ok(())
 }

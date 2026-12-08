@@ -10,11 +10,11 @@ fn test_i24_decoding() {
 }
 
 #[test]
-fn test_i40_decoding() {
-    assert_eq!(decode_i40_le(&[0x00, 0x00, 0x00, 0x00, 0x00]), 0);
-    assert_eq!(decode_i40_le(&[0xFF, 0xFF, 0xFF, 0xFF, 0x7F]), 549_755_813_887);
-    assert_eq!(decode_i40_le(&[0x00, 0x00, 0x00, 0x00, 0x80]), -549_755_813_888);
-    assert_eq!(decode_i40_le(&[0xFF, 0xFF, 0xFF, 0xFF, 0xFF]), -1);
+fn test_i48_decoding() {
+    assert_eq!(decode_i48_le(&[0x00, 0x00, 0x00, 0x00, 0x00, 0x00]), 0);
+    assert_eq!(decode_i48_le(&[0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F]), 140_737_488_355_327);
+    assert_eq!(decode_i48_le(&[0x00, 0x00, 0x00, 0x00, 0x00, 0x80]), -140_737_488_355_328);
+    assert_eq!(decode_i48_le(&[0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]), -1);
 }
 
 #[test]
@@ -38,13 +38,13 @@ fn test_timer8() {
 }
 
 #[test]
-fn test_timer10() {
-    let bytes = [0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF];
-    let t10 = Timer10::new(&bytes).unwrap();
-    assert_eq!(t10.offset(), 0);
-    assert_eq!(t10.duration(), -1);
-    assert!(t10.is_countup());
-    assert_eq!(t10.size(), 10);
+fn test_timer12() {
+    let bytes = [0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF];
+    let t12 = Timer12::new(&bytes).unwrap();
+    assert_eq!(t12.offset(), 0);
+    assert_eq!(t12.duration(), -1);
+    assert!(t12.is_countup());
+    assert_eq!(t12.size(), 12);
 }
 
 #[test]
@@ -60,7 +60,7 @@ fn test_timer_ref() {
 #[cfg(feature = "encoder")]
 #[test]
 fn test_encoding_roundtrip() {
-    let mut buf = [0u8; 10];
+    let mut buf = [0u8; 12];
     
     // Timer6
     encoder::encode_timer6(8_388_607, -8_388_608, &mut buf).unwrap();
@@ -75,10 +75,10 @@ fn test_encoding_roundtrip() {
     assert_eq!(t8.duration(), -2_147_483_648);
 
     // Timer10
-    encoder::encode_timer10(549_755_813_887, -549_755_813_888, &mut buf).unwrap();
-    let t10 = Timer10::new(&buf[0..10]).unwrap();
-    assert_eq!(t10.offset(), 549_755_813_887);
-    assert_eq!(t10.duration(), -549_755_813_888);
+    encoder::encode_timer12(549_755_813_887, -549_755_813_888, &mut buf).unwrap();
+    let t12 = Timer12::new(&buf[0..12]).unwrap();
+    assert_eq!(t12.offset(), 549_755_813_887);
+    assert_eq!(t12.duration(), -549_755_813_888);
 }
 
 #[cfg(feature = "encoder")]
@@ -87,7 +87,7 @@ fn test_out_of_range() {
     let mut buf = [0u8; 10];
     assert!(encoder::encode_timer6(8_388_608, 0, &mut buf).is_err());
     assert!(encoder::encode_timer8(2_147_483_648, 0, &mut buf).is_err());
-    assert!(encoder::encode_timer10(549_755_813_888, 0, &mut buf).is_err());
+    assert!(encoder::encode_timer12(549_755_813_888, 0, &mut buf).is_err());
 }
 
 #[test]
@@ -97,5 +97,5 @@ fn test_invalid_length() {
     let bytes = [0u8; 7];
     assert!(Timer8::new(&bytes).is_err());
     let bytes = [0u8; 9];
-    assert!(Timer10::new(&bytes).is_err());
+    assert!(Timer12::new(&bytes).is_err());
 }

@@ -14,16 +14,13 @@ pub(crate) fn decode_i32_le(bytes: &[u8]) -> i32 {
     i32::from_le_bytes(bytes.try_into().unwrap())
 }
 
-pub(crate) fn decode_i40_le(bytes: &[u8]) -> i64 {
+pub(crate) fn decode_i48_le(bytes: &[u8]) -> i64 {
     let val = (bytes[0] as i64)
         | ((bytes[1] as i64) << 8)
         | ((bytes[2] as i64) << 16)
         | ((bytes[3] as i64) << 24)
-        | ((bytes[4] as i64) << 32);
-    // Vorzeichenerweiterung von 40 auf 64 Bit
-    if (val & 0x80_0000_0000) != 0 {
-        val | !0xFF_FFFF_FFFF
-    } else {
-        val
-    }
+        | ((bytes[4] as i64) << 32)
+        | ((bytes[5] as i64) << 40);
+    // Vorzeichenerweiterung von 48 auf 64 Bit
+    (val << 16) >> 16
 }

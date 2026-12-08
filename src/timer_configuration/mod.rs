@@ -117,15 +117,15 @@ impl Timer for Timer8<'_> {
     }
 }
 
-/// A 10-byte timer configuration (40-bit offset, 40-bit duration).
-pub struct Timer10<'a> {
-    bytes: &'a [u8; 10],
+/// A 12-byte timer configuration (48-bit offset, 48-bit duration).
+pub struct Timer12<'a> {
+    bytes: &'a [u8; 12],
 }
 
-impl<'a> Timer10<'a> {
-    /// Creates a new `Timer10` from a 10-byte slice.
+impl<'a> Timer12<'a> {
+    /// Creates a new `Timer12` from a 12-byte slice.
     pub fn new(bytes: &'a [u8]) -> Result<Self, TimerConfigurationError> {
-        if bytes.len() != 10 {
+        if bytes.len() != 12 {
             return Err(TimerConfigurationError::InvalidLength);
         }
         Ok(Self {
@@ -134,22 +134,22 @@ impl<'a> Timer10<'a> {
     }
 
     /// Returns the underlying raw bytes.
-    pub fn as_bytes(&self) -> &[u8; 10] {
+    pub fn as_bytes(&self) -> &[u8; 12] {
         self.bytes
     }
 }
 
-impl Timer for Timer10<'_> {
+impl Timer for Timer12<'_> {
     fn offset(&self) -> i64 {
-        decode_i40_le(&self.bytes[0..5])
+        decode_i48_le(&self.bytes[0..6])
     }
 
     fn duration(&self) -> i64 {
-        decode_i40_le(&self.bytes[5..10])
+        decode_i48_le(&self.bytes[6..12])
     }
 
     fn size(&self) -> usize {
-        10
+        12
     }
 }
 
@@ -159,8 +159,8 @@ pub enum TimerRef<'a> {
     Timer6(Timer6<'a>),
     /// 8-byte timer.
     Timer8(Timer8<'a>),
-    /// 10-byte timer.
-    Timer10(Timer10<'a>),
+    /// 12-byte timer.
+    Timer12(Timer12<'a>),
 }
 
 impl Timer for TimerRef<'_> {
@@ -168,7 +168,7 @@ impl Timer for TimerRef<'_> {
         match self {
             TimerRef::Timer6(t) => t.offset(),
             TimerRef::Timer8(t) => t.offset(),
-            TimerRef::Timer10(t) => t.offset(),
+            TimerRef::Timer12(t) => t.offset(),
         }
     }
 
@@ -176,7 +176,7 @@ impl Timer for TimerRef<'_> {
         match self {
             TimerRef::Timer6(t) => t.duration(),
             TimerRef::Timer8(t) => t.duration(),
-            TimerRef::Timer10(t) => t.duration(),
+            TimerRef::Timer12(t) => t.duration(),
         }
     }
 
@@ -184,7 +184,7 @@ impl Timer for TimerRef<'_> {
         match self {
             TimerRef::Timer6(t) => t.size(),
             TimerRef::Timer8(t) => t.size(),
-            TimerRef::Timer10(t) => t.size(),
+            TimerRef::Timer12(t) => t.size(),
         }
     }
 }

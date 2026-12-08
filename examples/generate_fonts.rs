@@ -11,9 +11,10 @@ fn main() {
     let sizes = [16, 24, 32, 48, 64, 80, 96, 128];
 
     let mut output = String::new();
-    output.push_str("use crate::mono_font::{MonoFont, DecorationDimensions, mapping};\n");
-    output.push_str("use crate::image::ImageRaw;\n");
-    output.push_str("use crate::geometry::Size;\n\n");
+    output.push_str("use embedded_graphics::mono_font::{MonoFont, DecorationDimensions};\n");
+    output.push_str("use embedded_graphics::image::ImageRaw;\n");
+    output.push_str("use embedded_graphics::geometry::Size;\n");
+    output.push_str("use crate::mono_font::mapping;\n\n");
 
     for &size in &sizes {
         let (char_width, atlas_width) = generate_font(&font, size);
@@ -29,7 +30,7 @@ fn main() {
             "    image: ImageRaw::new(include_bytes!(\"{}\"), {}),\n",
             raw_path, atlas_width
         ));
-        output.push_str("    glyph_mapping: &mapping::ASCII,\n");
+        output.push_str("    glyph_mapping: mapping::ASCII,\n");
         output.push_str(&format!(
             "    character_size: Size::new({}, {}),\n",
             char_width, size

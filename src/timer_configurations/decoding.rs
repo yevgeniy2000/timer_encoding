@@ -1,19 +1,19 @@
-use crate::timer_configuration::{Timer6, Timer8, Timer10, TimerRef};
+use crate::timer_configuration::{Timer6, Timer8, Timer12, TimerRef};
 use super::TimerConfigurationsError;
 
 /// Management structure for reading multiple timer configurations from a single byte buffer.
 ///
-/// The buffer contains variable-length counters for three types of timers (6, 8, and 10 bytes),
+/// The buffer contains variable-length counters for three types of timers (6, 8, and 12 bytes),
 /// followed by the raw timer data segments.
 #[derive(Debug)]
 pub struct TimerConfigurations<'a> {
     buffer: &'a [u8],
     pub(super) count6: usize,
     pub(super) count8: usize,
-    pub(super) count10: usize,
+    pub(super) count12: usize,
     pub(super) data6_offset: usize,
     pub(super) data8_offset: usize,
-    pub(super) data10_offset: usize,
+    pub(super) data12_offset: usize,
 }
 
 impl<'a> TimerConfigurations<'a> {
@@ -30,13 +30,13 @@ impl<'a> TimerConfigurations<'a> {
         let (count8, bytes_read8) = decode_var_counter(&buffer[cursor..])?;
         cursor += bytes_read8;
 
-        let (count10, bytes_read10) = decode_var_counter(&buffer[cursor..])?;
-        cursor += bytes_read10;
+        let (count12, bytes_read12) = decode_var_counter(&buffer[cursor..])?;
+        cursor += bytes_read12;
 
         let data6_offset = cursor;
         let data8_offset = data6_offset + count6 * 6;
-        let data10_offset = data8_offset + count8 * 8;
-        let total_needed = data10_offset + count10 * 10;
+        let data12_offset = data8_offset + count8 * 8;
+        let total_needed = data12_offset + count12 * 12;
 
         if buffer.len() < total_needed {
             return Err(TimerConfigurationsError::InconsistentLength);
@@ -46,10 +46,10 @@ impl<'a> TimerConfigurations<'a> {
             buffer,
             count6,
             count8,
-            count10,
+            count12,
             data6_offset,
             data8_offset,
-            data10_offset,
+            data12_offset,
         })
     }
 
@@ -59,7 +59,7 @@ impl<'a> TimerConfigurations<'a> {
     pub fn total_count(&self) -> Result<u16, TimerConfigurationsError> {
         let total = self.count6
             .checked_add(self.count8)
-            .and_then(|t| t.checked_add(self.count10))
+            .and_then(|t| t.checked_add(self.count12))
             .ok_or(TimerConfigurationsError::ValueOutOfRange)?;
         
         if total > u16::MAX as usize {
@@ -71,7 +71,7 @@ impl<'a> TimerConfigurations<'a> {
 
     /// Returns the timer configuration at the specified global position.
     ///
-    /// The position is null-based across all timer groups (6-byte, then 8-byte, then 10-byte).
+    /// The position is null-based across all timer groups (6-byte, then 8-byte, then 12-byte).
     pub fn get(&self, position: u16) -> Result<TimerRef<'a>, TimerConfigurationsError> {
         let pos = position as usize;
         if pos < self.count6 {
@@ -85,12 +85,12 @@ impl<'a> TimerConfigurations<'a> {
             let slice = &self.buffer[offset..offset + 8];
             let timer = Timer8::new(slice).map_err(|_| TimerConfigurationsError::InvalidBuffer)?;
             Ok(TimerRef::Timer8(timer))
-        } else if pos < self.count6 + self.count8 + self.count10 {
+        } else if pos < self.count6 + self.count8 + self.count12 {
             let rel_pos = pos - self.count6 - self.count8;
-            let offset = self.data10_offset + rel_pos * 10;
-            let slice = &self.buffer[offset..offset + 10];
-            let timer = Timer10::new(slice).map_err(|_| TimerConfigurationsError::InvalidBuffer)?;
-            Ok(TimerRef::Timer10(timer))
+            let offset = self.data12_offset + rel_pos * 12;
+            let slice = &self.buffer[offset..offset + 12];
+            let timer = Timer12::new(slice).map_err(|_| TimerConfigurationsError::InvalidBuffer)?;
+            Ok(TimerRef::Timer12(timer))
         } else {
             Err(TimerConfigurationsError::PositionOutOfBounds)
         }
@@ -106,10 +106,10 @@ impl<'a> TimerConfigurations<'a> {
             let rel_pos = pos - self.count6;
             let offset = self.data8_offset + rel_pos * 8;
             Ok(&self.buffer[offset..offset + 8])
-        } else if pos < self.count6 + self.count8 + self.count10 {
+        } else if pos < self.count6 + self.count8 + self.count12 {
             let rel_pos = pos - self.count6 - self.count8;
-            let offset = self.data10_offset + rel_pos * 10;
-            Ok(&self.buffer[offset..offset + 10])
+            let offset = self.data12_offset + rel_pos * 12;
+            Ok(&self.buffer[offset..offset + 12])
         } else {
             Err(TimerConfigurationsError::PositionOutOfBounds)
         }

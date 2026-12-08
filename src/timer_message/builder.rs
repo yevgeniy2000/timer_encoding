@@ -1,6 +1,8 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 use alloc::boxed::Box;
+#[cfg(feature = "embedded-graphics")]
+use u8g2_fonts::FontRenderer;
 use crate::timer_message::{TimerMessage, TimerMessageError};
 use crate::timer_configurations::encoder::{TimerConfigParams, create_configurations_buffer};
 use crate::timed_strings::creation::{TimedStringCollector, TimedString};
@@ -48,6 +50,11 @@ pub struct TextShape {
 impl TextShape {
     pub fn new(text: TextHandle, position: PositionValue, horizontal_anchor: HorizontalAnchor, vertical_anchor: VerticalAnchor, font_id: u8, font_height: u8) -> Self {
         Self { text, position, horizontal_anchor, vertical_anchor, font_id, font_height }
+    }
+
+    #[cfg(feature = "embedded-graphics")]
+    pub fn get_font(&self) -> FontRenderer {
+        crate::fonts::titillium::get_titillium_font(self.font_height)
     }
 }
 

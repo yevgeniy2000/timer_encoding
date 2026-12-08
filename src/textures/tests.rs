@@ -108,6 +108,41 @@ fn test_canvas_with_icon() {
 }
 
 #[test]
+#[cfg(feature = "embedded-graphics")]
+fn test_text_shape_get_font() {
+    use crate::value::PositionValue;
+    use crate::value::StaticPositionValue;
+    use crate::value::Position;
+    use super::{TextShape, VerticalAnchor, HorizontalAnchor};
+
+    let ts = TextShape {
+        position: PositionValue::Static(StaticPositionValue::new(Position::new(0, 0))),
+        vertical_anchor: VerticalAnchor::Top,
+        horizontal_anchor: HorizontalAnchor::Left,
+        font_id: 0,
+        font_height: 24,
+        text_id: vec![1, 2, 3],
+    };
+
+    let font = ts.get_font();
+    // No easy way to check height in FontRenderer without drawing, 
+    // but at least we can verify it doesn't panic and returns a renderer.
+    let _ = font;
+
+    let ts_small = TextShape {
+        font_height: 10,
+        ..ts.clone()
+    };
+    let _ = ts_small.get_font();
+
+    let ts_large = TextShape {
+        font_height: 200,
+        ..ts.clone()
+    };
+    let _ = ts_large.get_font();
+}
+
+#[test]
 #[cfg(feature = "encoder")]
 fn test_canvas_with_all_shapes() {
     let mut collector = TextureCollector::new();
